@@ -1,0 +1,158 @@
+# config.yaml
+
+#Directory where the output is expected
+outdir: "/home/harshada/GAnGA/test_results_191126"
+path_to_db_dir: "/home/harshada/GAnGA" #Mention path of the directory where you have stored databases 
+path_to_tools_dir: "/home/harshada/GAnGA" #Mention path of the directory where you have stored tools
+
+#list all the samples with their information (Mention the global paths of R1, R2 and reference_fasta)
+samples:
+  A_baumannii:
+    R1: "/home/harshada/GAnGA/A_baumannii/short_reads/SRR32616573_1.fastq.gz"
+    R2: "/home/harshada/GAnGA/A_baumannii/short_reads/SRR32616573_2.fastq.gz"
+    L1: "/home/harshada/GAnGA/A_baumannii/long_reads/ERR17532149.fastq.gz"
+    genus: "Acinetobacter"
+    species: "baumannii"
+    reference_fasta: "/home/harshada/GAnGA/A_baumannii/ref/A_baumannii_ref.fasta"
+
+# Mention workflow type
+workflow: "short" #options: "short", "long", "hybrid"
+
+#----------------------------------------------------------------------------------------------------------------------------
+# Advanced Options
+#----------------------------------------------------------------------------------------------------------------------------
+preset: full
+
+# You can select any one from given below as per your requirements (default: full). 
+presets:
+  basic:
+    modules: [assembly, polishing]
+  qc:
+    modules: [assembly, polishing, qc]
+  taxonomy:
+    modules: [assembly, polishing, taxonomy]
+  annotation:
+    modules: [assembly, polishing, annotation]
+  resistance:
+    modules: [assembly, polishing, resistance]
+  prophages: 
+    modules: [assembly, polishing, prophages]
+  mobile_genetic_elements:
+    modules: [assembly, polishing, mobile_genetic_elements]
+  crispr:
+    modules: [assembly, polishing, annotation, crispr]
+  secretion_systems:
+    modules: [assembly, polishing, annotation, secretion_systems]
+  virulence:
+    modules: [assembly, polishing, annotation, virulence]
+  biosynthetic_gene_clusters:
+    modules: [assembly, polishing, annotation, biosynthetic_gene_clusters]
+  visual_representation:
+    modules: [assembly, polishing, annotation, visual_representation] 
+  full:
+    modules: [assembly, polishing, qc, taxonomy, annotation, resistance, prophages, mobile_genetic_elements, crispr, secretion_systems, virulence, biosynthetic_gene_clusters, visual_representation, report]
+
+# Only needed when adding something ON TOP of a preset, e.g.: crispr module with resistance preset to get only resistance and crispr from a draft genome
+#modules:
+  #crispr: true
+
+# Only needed when removing something that is in the preset
+disabled_modules:
+  - biosynthetic_gene_clusters
+  - prophages
+  - mobile_genetic_elements
+  - crispr
+  - visual_representation
+  - qc
+  - taxonomy
+
+#Set parameters or options for the whole run
+#these are the default parameters, only change if you know what you're doing
+parameters:
+  fastqc: 
+    options: ""
+    threads: 10
+  Trimmomatic: " SLIDINGWINDOW:4:15 MINLEN:36 "
+  Unicycler: 
+    options: "--min_fasta_length 1000" 
+    threads: 8 
+  Chopper:
+    quality: "7"
+    min_length: "1000"
+    threads: 8
+  Flye: 
+    options: "-t 8 --asm-coverage 50 --genome-size 5m"
+    sequencing_type: "--nano-raw" #enter your sequencing type for e.g. --nano-raw, --nano-corr, --pacbio-raw, etc. Refer to https://github.com/mikolmogorov/Flye/blob/flye/docs/USAGE.md for more details
+    threads: 8
+  Minimap2:
+    options: "-t 8"
+    ax: "map-ont" #enter map-ont or map-pb based on the sequencing platform used (map-ont for Oxford-Nanopore and map-pb for Pacific Biosciences)
+    threads: 8
+  Racon: 
+    options: ""
+    threads: 8
+  checkm:
+    options: ""
+    threads: 8
+  quast: 
+    options: ""
+    threads: 8
+  fastANI: 
+    options: ""
+    threads: 8
+  RagTag:
+    options: ""
+    threads: 8
+  BWA:
+    threads: 8
+  Pilon: 
+    memory: "8G"
+    threads: 8
+    options: ""
+  Barrnap: 
+    options: ""
+    threads: 8
+  RGI: 
+    options: "--local --clean --include_loose"
+    threads: 8
+  Bakta:
+    options: "--min-contig-length 200 --compliant --force --skip-plot"
+    threads: 8
+  Phigaro: 
+    options: "--save-fasta -d"
+    threads: 8
+  mobileog:
+    options: "-k 15 -e 1e-20 -p 90 -q 90"
+  Macsyfinder:
+    options: ""
+    threads: 8
+  genovi:
+    COGs: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    options: "-cs paradise -bc white "
+  antismash: 
+    options: "--fullhmmer --clusterhmmer --tigrfam --asf --cc-mibig --cb-general --cb-subclusters --cb-knownclusters --pfam2go --rre --smcog-trees --tfbs"
+    threads: 8
+
+#Add expected quality thresholds
+quality_thresholds:
+  quast:
+    min_n50: 50000              # bp
+    max_contigs: 500
+    min_genome_fraction: 80.0  # % aligned to reference
+    max_misassemblies: 10
+    genome_size_tolerance: 0.15 # ±15% of reference size
+  checkm:
+    min_completeness: 95.0     # %
+    max_contamination: 5.0     # %
+    min_coding_density: 80.0   # %
+  fastani:
+    min_ani: 98.0              # %
+    min_orthologous_fraction: 0.5
+  pocp:
+    min_pocp: 50.0          # % — below this suggests different genus
+    warn_pocp: 70.0         # % — below this warns about species boundary
+  ezaai:
+    min_aai: 70.0           # % — below this suggests different genus
+    #species_threshold: 95.0 # % — below this warns not same species
+
+

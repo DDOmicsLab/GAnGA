@@ -47,7 +47,7 @@ fastANI -q {sample_dir/02_flye/assembly.fasta} -r {reference.fasta} -o {sample_d
 Following is the command used for ANI calculation post polishing:
 
 ``` bash
-fastANI -q {sample_dir/04_pilon/polish.fasta -r {reference.fasta} -o {sample_dir/06_fastani/06_fastani_post_polish.txt} -t 20 &> {sample_dir/logs/fastani_post_polish.log}
+fastANI -q {sample_dir}/04_pilon/polish.fasta -r {reference.fasta} -o {sample_dir/06_fastani/06_fastani_post_polish.txt} -t 20 &> {sample_dir/logs/fastani_post_polish.log}
 ```
 
 ```{r taxonomy, echo=FALSE}
@@ -101,7 +101,7 @@ Following is the command used for AAI calculation:
 
 ``` bash
 mkdir -p {sample_dir/06_ezaai/tmp/}
-ezaai extract -i {sample_dir/03_racon/polish.fasta -o {sample_dir/06_ezaai/tmp/}{sample_name}_ezaai.db &> {sample_dir/logs/ezaai.log}
+ezaai extract -i {sample_dir}/03_racon/polish.fasta -o {sample_dir/06_ezaai/tmp/}{sample_name}_ezaai.db &> {sample_dir/logs/ezaai.log}
 ezaai extract -i {reference.fasta} -o {sample_dir/06_ezaai/tmp/}ref_ezaai.db &> {sample_dir/logs/ezaai.log}
 ezaai calculate -i {sample_dir/06_ezaai/tmp/}/{sample_name}_ezaai.db -j {sample_dir/06_ezaai/tmp/}/ref_ezaai.db -o {sample_dir/06_ezaai/{sample_name}_aai} &> {sample_dir/logs/ezaai.log}
 mv {sample_dir/06_ezaai/{sample_name}_aai} {sample_dir/06_ezaai/{sample_name}_aai.tsv}
@@ -161,14 +161,14 @@ Barrnap output files are stored in `09_barrnap` directory in the specified `outd
 Following is the command used for extracting rRNA sequences:
 
 ``` bash
-barrnap -o {sample_dir/09_barrnap/{sample_name}_rrna.fa} <{sample_dir/03_racon/polish.fasta --threads 20 &> {sample_dir/logs/barrnap.log}
+barrnap -o {sample_dir/09_barrnap/{sample_name}_rrna.fa} <{sample_dir}/03_racon/polish.fasta --threads 20 &> {sample_dir/logs/barrnap.log}
 ```
 
 The rRNA sequences are given below:
 
 ```{r barrnap, echo=FALSE}
 paths <- readLines(file_path)
-barrnap <- paths[17]
+barrnap <- paths[15]
 file_content <- readLines(barrnap)
 rRNA_sequence_df <- data.frame(Sequence = file_content)
 kable(rRNA_sequence_df, format = "html", escape = FALSE) %>%
@@ -186,7 +186,7 @@ For more details, Barrnap output files are saved here
 
 ```{r mlst, echo=FALSE, message=FALSE}
 paths <- readLines(file_path)
-mLst_csv <- paths[31]
+mLst_csv <- paths[29]
 
 # Read the CSV as tab-separated values
 mlst_df <- fread(mLst_csv, sep = "\t", header = FALSE, fill = TRUE)

@@ -43,7 +43,7 @@ mv genovi/* {sample_dir/17_genovi}
 
 ```{r genovi,echo=FALSE,results="asis"}
 paths <- readLines(file_path)
-genovi_png <- paths[24]
+genovi_png <- paths[22]
 
 
 if (file.exists(genovi_png) && file.info(genovi_png)$size > 0) {

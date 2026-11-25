@@ -23,14 +23,14 @@ for (pkg in required_packages) {
 file_path <- "absolute_paths.txt"
 
 paths <- readLines(file_path)
-outdir <- paths[38] 
-sample_dir <- paths[40]
-post_assembly_quast_dir <- paths[26]
-post_polish_quast_dir <- paths[27]
-post_assembly_checkm_dir <- paths[28]
-post_polish_checkm_dir <- paths[29]
-sample_name <- paths[41]
-cd <- paths[39]
+outdir <- paths[36] 
+sample_dir <- paths[38]
+post_assembly_quast_dir <- paths[24]
+post_polish_quast_dir <- paths[26]
+post_assembly_checkm_dir <- paths[26]
+post_polish_checkm_dir <- paths[27]
+sample_name <- paths[39]
+cd <- paths[37]
 ```
 
 ## Quality Check
@@ -67,7 +67,7 @@ knitr::asis_output(paste0("**", sample_dir, "**"))
 ```{r chopper, echo=FALSE}
 file_path <- "absolute_paths.txt"
 paths <- readLines(file_path)
-chopper <- paths[42]
+chopper <- paths[40]
 ```
 
 Following is the command used for execting Chopper over long raw reads:
@@ -80,7 +80,7 @@ For more details, FastQC files are saved here
 
 | Filename                                                 | Location              | Description                                           |
 |------------------------------|-------------------|-----------------------|
-| [filtered.fastq](file://%20%60r%20file.path(chopper)%60) | sample_dir/00_chopper | Quality check of forward paired reads before trimming |
+| [filtered.fastq](file:// `r file.path(chopper)`) | sample_dir/00_chopper | Quality check of forward paired reads before trimming |
 
 ### Short raw reads QC
 
@@ -211,10 +211,10 @@ For more details, FastQC files are saved here
 
 | Filename                                                                                                                    | Location                           | Description                                           |
 |------------------------------|-------------------|-----------------------|
-| [pretrim_forward_paired_fastqc.html](file://%60r%20file.path(pretrim_qc.dir,%20paste0(unzipped_dir_forward,%20'.html'))%60) | sample_dir/01_fastqc               | Quality check of forward paired reads before trimming |
-| [pretrim_reverse_paired_fastqc.html](file://%60r%20file.path(pretrim_qc.dir,%20paste0(unzipped_dir_reverse,%20'.html'))%60) | sample_dir/01_fastqc               | Quality check of reverse paired reads before trimming |
-| [posttrim_forward_paired_fastqc.html](file://%60r%20file.path(qc.dir,'forward_paired_fastqc.html')%60)                      | sample_dir/00_trimmed_reads/Fastqc | Quality check of forward paired reads after trimming  |
-| [posttrim_reverse_paired_fastqc.html](file://%60r%20file.path(qc.dir,'reverse_paired_fastqc.html')%60)                      | sample_dir/00_trimmed_reads/Fastqc | Quality check of reverse paired reads after trimming  |
+| [pretrim_forward_paired_fastqc.html](file://`r file.path(pretrim_qc.dir, paste0(unzipped_dir_forward, '.html'))`) | sample_dir/01_fastqc               | Quality check of forward paired reads before trimming |
+| [pretrim_reverse_paired_fastqc.html](file://`r file.path(pretrim_qc.dir, paste0(unzipped_dir_reverse, '.html'))`) | sample_dir/01_fastqc               | Quality check of reverse paired reads before trimming |
+| [posttrim_forward_paired_fastqc.html](file://`r file.path(qc.dir,'forward_paired_fastqc.html')`)                      | sample_dir/00_trimmed_reads/Fastqc | Quality check of forward paired reads after trimming  |
+| [posttrim_reverse_paired_fastqc.html](file://`r file.path(qc.dir,'reverse_paired_fastqc.html')`)                      | sample_dir/00_trimmed_reads/Fastqc | Quality check of reverse paired reads after trimming  |
 
 ### Completeness and Contamination- Post Assembly
 
@@ -268,9 +268,7 @@ For more details, CheckM-post_assembly output files are saved here
 
 | Filename                                                                                     | Location                           | Description                                                  |
 |------------------------------|-------------------|-----------------------|
-| [table.txt](file://%60r%20file.path(checkm_post)%60)                                         | sample_dir/04_checkm/post_assembly | Completeness and contamination statistics after assembly     |
-| [ssu.fna](file://%60r%20file.path(post_assembly_checkm_dir,%20'ssu.fna')%60)                 | sample_dir/04_checkm/post_assembly | Identification of SSU (16S) rRNA in sequences after assembly |
-| [ssu_summary.tsv](file://%60r%20file.path(post_assembly_checkm_dir,%20'ssu_summary.tsv')%60) | sample_dir/04_checkm/post_assembly | Summary statistics of SSU rRNAs                              |
+| [table.txt](file://`r file.path(checkm_post)`)                                         | sample_dir/04_checkm/post_assembly | Completeness and contamination statistics after assembly     |
 
 ### Completeness and Contamination- Post Polishing
 
@@ -283,7 +281,7 @@ Following is the command used for assembling the genome:
 ``` bash
 checkm lineage_wf {sample_dir/03_racon/} {sample_dir/04_checkm/post_polish/} -t 20 &> {sample_dir/04_checkm/post_polish/table.txt}
 sed -i '1,34d' {sample_dir/04_checkm/post_polish/table.txt}
-checkm ssu_finder {sample_dir/03_racon/polish.fasta -x fasta {sample_dir/03_racon/} {sample_dir/04_checkm/post_polish/} -t 20 &> {sample_dir/logs/checkm_post_polish.log}
+checkm ssu_finder {sample_dir}/03_racon/polish.fasta -x fasta {sample_dir/03_racon/} {sample_dir/04_checkm/post_polish/} -t 20 &> {sample_dir/logs/checkm_post_polish.log}
 ```
 
 ```{r checkm_post_polish, echo=FALSE}
@@ -323,8 +321,7 @@ For more details, CheckM-post_polishing output files are saved here
 
 | Filename                                                                                                                                                                                                                                                                   | Location                         | Description                                               |
 |------------------------------|-------------------|-----------------------|
-| [table.txt](file://%60r%20file.path(checkm_post)%60)                                                                                                                                                                                                                       | sample_dir/04_checkm/post_polish | Completeness and contamination statistics after polishing |
-| [ssu.fna](file://%60r%20file.path(post_polish_checkm_dir,%20'ssu.fna')) \| sample_dir/04_checkm/post_polish \| Identification of SSU (16S) rRNA in sequences after polishing \| \| [ssu_summary.tsv](file://%60r%20file.path(post_polish_checkm_dir,%20'ssu_summary.tsv')) | sample_dir/04_checkm/post_polish | Summary statistics of SSU rRNAs                           |
+| [table.txt](file://`r file.path(checkm_post)`)                                                                                                                                                                                                                       | sample_dir/04_checkm/post_polish | Completeness and contamination statistics after polishing |
 
 ### Assembly QC
 
@@ -364,8 +361,8 @@ For more details, QUAST output files are saved here
 
 | Filename                                                                         | Location                          | Description                                                                                |
 |------------------------------|-------------------|-----------------------|
-| [report.html](file://%60r%20file.path(post_assembly_quast_dir,'report.html')%60) | sample_dir/04_quast/post_assembly | Quality check after assembly with HTML version of the report with interactive plots inside |
-| [icarus.html](file://%60r%20file.path(post_assembly_quast_dir,'icarus.html')%60) | sample_dir/04_quast/post_assembly | Icarus main menu with links to interactive viewers                                         |
+| [report.html](file://`r file.path(post_assembly_quast_dir,'report.html')`) | sample_dir/04_quast/post_assembly | Quality check after assembly with HTML version of the report with interactive plots inside |
+| [icarus.html](file://`r file.path(post_assembly_quast_dir,'icarus.html')`) | sample_dir/04_quast/post_assembly | Icarus main menu with links to interactive viewers                                         |
 
 ### Draft genome QC- Post Polishing
 
@@ -376,7 +373,7 @@ QUAST output files are stored in `04_quast/post_polish` directory in the specifi
 Following is the command used for assembling the genome:
 
 ``` bash
-quast.py -o {sample_dir/04_quast/post_polish} -r {reference.fasta} --circos {sample_dir/03_racon/polish.fasta 
+quast.py -o {sample_dir/04_quast/post_polish} -r {reference.fasta} --circos {sample_dir}/03_racon/polish.fasta 
 ```
 
 ```{r quast_post_polish, echo=FALSE}
@@ -403,6 +400,6 @@ For more details, QUAST output files are saved here
 
 | Filename                                                                       | Location                        | Description                                                                                 |
 |------------------------------|-------------------|-----------------------|
-| [report.html](file://%60r%20file.path(post_polish_quast_dir,'report.html')%60) | sample_dir/04_quast/post_polish | Quality check after polishing with HTML version of the report with interactive plots inside |
-| [icarus.html](file://%60r%20file.path(post_polish_quast_dir,'icarus.html')%60) | sample_dir/04_quast/post_polish | Icarus main menu with links to interactive viewers                                          |
+| [report.html](file://`r file.path(post_polish_quast_dir,'report.html')`) | sample_dir/04_quast/post_polish | Quality check after polishing with HTML version of the report with interactive plots inside |
+| [icarus.html](file://`r file.path(post_polish_quast_dir,'icarus.html')`) | sample_dir/04_quast/post_polish | Icarus main menu with links to interactive viewers                                          |
 :::

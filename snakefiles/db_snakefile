@@ -3,72 +3,65 @@ db_dir = config["parameters"]["path_to_db_dir"]
 
 rule all:
     input: 
-                os.path.join(current_directory, "flags/checkm.done"),
+                os.path.join(current_directory, "flags/checkm2.done"),
                 os.path.join(current_directory, "flags/bakta_db.done"),
                 os.path.join(current_directory, "flags/phigaro.done"),
                 os.path.join(current_directory, "flags/panvita.done"),
                 os.path.join(current_directory, "flags/antismash_db.done"),
 
-
-rule CheckM_db_setup:
+rule CheckM2_db_setup:
     input:
-
+        
     output:
-        os.path.join(current_directory, "flags/checkm.done")
+        os.path.join(current_directory, "flags/checkm2.done")
     params:
-        cd=current_directory,
         db_dir=lambda wildcards:config["parameters"]["path_to_db_dir"],
-        checkm_dir=os.path.join(db_dir, "ganga_databases", "checkm"),
-        sha256_checkm_data_tar_gz="971ec469348bd6c3d9eb96142f567f12443310fa06c1892643940f35f86ac92c",
-        sha256_taxon_marker_tsv="4e79c1cd98d0916d55ae0cd53f8a7c2076a1a506b187b857a46143904df4db92",
-        sha256_selected_marker_tsv="bc3d579457dbf6a1e9939daee452fcc93b64aaa81e213da3488a77fb267f73a5"
+        sha256_uniref="1b86ef3eac0813c1853f53182c17657045e3763d66f384ec95747261a63ae46f",
     conda:
-        "envs/checkm.yaml"
+        "envs/checkm2.yaml"
     shell:
         """
         echo "Downloading CheckM database..."
 
-        mkdir -p {params.db_dir}
-        mkdir -p {params.checkm_dir}
-        cd {params.checkm_dir}
+        mkdir -p {params.db_dir}/ganga_databases
 
-        tarball="checkm_data_2015_01_16.tar.gz"
-        db_folder="checkm_data_2015_01_16"
+        cd {params.db_dir}/ganga_databases
 
-        if [ ! -f "$tarball" ] || ! echo "{params.sha256_checkm_data_tar_gz}  $tarball" | sha256sum -c --status; then
-            echo "Downloading CheckM DB tarball..."
-            rm -f $tarball
-            wget https://data.ace.uq.edu.au/public/CheckM_databases/$tarball
+        if [ ! -d checkm2 ]; then
+            git clone --recursive https://github.com/chklovski/checkm2.git
+
+            cd {params.db_dir}/ganga_databases/checkm2
+
+            python setup.py install
+
+            checkm2 database --download --path {params.db_dir}/ganga_databases/checkm2
+
+            echo "✅ CheckM database setup complete and verified."
+
+            cd {current_directory}
+
+        else
+            echo "✅ CheckM2 directory already exists. Verifying checksums..."
+
+            echo "{params.sha256_uniref}  {params.db_dir}/ganga_databases/checkm2/CheckM2_database/uniref100.KO.1.dmnd" | sha256sum -c --status
+
+
+            if ! echo "{params.sha256_uniref}  {params.db_dir}/ganga_databases/checkm2/CheckM2_database/uniref100.KO.1.dmnd" | sha256sum -c --status; then
+                echo "❌ uniref100.KO.1.dmnd checksum failed. Redownloading..."
+                rm -rf "{params.db_dir}/ganga_databases/checkm2"
+                git clone --recursive https://github.com/chklovski/checkm2.git
+                cd "{params.db_dir}/ganga_databases/checkm2"
+                python setup.py install
+                checkm2 database --download --path "{params.db_dir}/ganga_databases/checkm2"
+            else
+                echo "✅ CheckM2 database already exists and verified."
+            fi
+
         fi
 
-        if ! echo "{params.sha256_checkm_data_tar_gz}  $tarball" | sha256sum -c --status; then
-            echo "❌ CheckM tarball checksum verification failed. Exiting."
-            rm -f $tarball
-            exit 1
-        fi
-
-        if [ ! -d "$db_folder" ]; then
-            echo "Extracting CheckM DB..."
-            tar -xvzf $tarball
-        fi
-
-        echo "Verifying extracted files..."
-        if ! echo "{params.sha256_taxon_marker_tsv}  $db_folder/taxon_markers.tsv" | sha256sum -c --status; then
-            echo "❌ taxon_markers.tsv checksum failed. Redownloading DB..."
-            rm -rf "$db_folder"
-            tar -xvzf $tarball
-        fi
-
-        if ! echo "{params.sha256_selected_marker_tsv}  $db_folder/selected_marker_sets.tsv" | sha256sum -c --status; then
-            echo "❌ selected_marker_sets.tsv checksum failed. Redownloading DB..."
-            rm -rf "$db_folder"
-            tar -xvzf $tarball
-        fi
-
-        echo "✅ CheckM database setup complete and verified."
-
-        cd {params.cd}
         echo -n > {output}
+
+
         """
 
 

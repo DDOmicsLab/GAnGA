@@ -28,7 +28,6 @@ missing_bioc <- bioc_packages[!bioc_packages %in% rownames(installed.packages())
 if (length(missing_bioc) > 0) {
   BiocManager::install(
     missing_bioc,
-    version = "3.18",
     ask = FALSE,
     update = FALSE,
     lib = .libPaths()[1]  # ensures installation in the correct library

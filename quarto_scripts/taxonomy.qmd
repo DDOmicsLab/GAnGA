@@ -14,9 +14,6 @@ options(repos = c(CRAN = "https://cran.rstudio.com/"))
 required_packages <- c("knitr", "stringr", "stringi","kableExtra", "dplyr", "BiocManager", "rmarkdown", "rvest", "jsonlite", "readr", "data.table", "xml2","devtools","fastqcr","textshaping", "tinytex","crayon")
 
 for (pkg in required_packages) {
-  if (!requireNamespace(pkg, quietly = TRUE)) {
-    install.packages(pkg)
-  }
   library(pkg, character.only = TRUE)
 }
 
@@ -50,7 +47,7 @@ Following is the command used for ANI calculation post polishing:
 fastANI -q {sample_dir/08_pilon/{sample_name}.fasta} -r {reference.fasta} -o {sample_dir/04_fastANI/04_fastANI_post_polish.txt} -t 20 &> {sample_dir/logs/fastani_post_polish.log}
 ```
 
-```{r taxonomy, echo=FALSE}
+```{r taxonomy, echo=FALSE, warning=FALSE}
 paths <- readLines(file_path)
 ANI_post_assembly <- paths[8]
 ANI_post_polish <- paths[9]
@@ -108,7 +105,7 @@ mv {sample_dir/05_ezaai/{sample_name}_aai} {sample_dir/05_ezaai/{sample_name}_aa
 rm -r {sample_dir/05_ezaai/tmp/}
 ```
 
-```{r AAI, echo=FALSE}
+```{r AAI, echo=FALSE, warning=FALSE}
 paths <- readLines(file_path)
 AAI <- paths[10]
 aai_df<- read_tsv(AAI, show_col_types = FALSE)
@@ -136,7 +133,7 @@ A snakemake wrapper is used for POCP calculation:
 "https://raw.githubusercontent.com/snakemake/snakemake-wrappers/master/utils/nextflow/wrapper.py"
 ```
 
-```{r POCP, echo=FALSE}
+```{r POCP, echo=FALSE, warning=FALSE}
 paths <- readLines(file_path)
 POCP <- paths[11]
 pocp_df <- read_tsv(POCP, show_col_types=FALSE)
@@ -166,9 +163,9 @@ barrnap -o {sample_dir/11_barrnap/{sample_name}_rrna.fa} <{sample_dir/08_pilon/{
 
 The rRNA sequences are given below:
 
-```{r barrnap, echo=FALSE}
+```{r barrnap, echo=FALSE, warning=FALSE}
 paths <- readLines(file_path)
-barrnap <- paths[18]
+barrnap <- paths[16]
 file_content <- readLines(barrnap)
 rRNA_sequence_df <- data.frame(Sequence = file_content)
 kable(rRNA_sequence_df, format = "html", escape = FALSE) %>%
@@ -184,9 +181,9 @@ For more details, Barrnap output files are saved here
 
 ### Multi-Locus Sequence Typing
 
-```{r mlst, echo=FALSE, message=FALSE}
+```{r mlst, echo=FALSE, message=FALSE, warning=FALSE}
 paths <- readLines(file_path)
-mLst_csv <- paths[32]
+mLst_csv <- paths[30]
 
 # Read the CSV as tab-separated values
 mlst_df <- fread(mLst_csv, sep = "\t", header = FALSE, fill = TRUE)

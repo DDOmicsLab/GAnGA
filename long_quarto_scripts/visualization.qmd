@@ -14,9 +14,6 @@ options(repos = c(CRAN = "https://cran.rstudio.com/"))
 required_packages <- c("knitr", "kableExtra", "dplyr", "BiocManager", "rmarkdown", "rvest", "jsonlite", "readr", "data.table", "xml2","devtools","fastqcr","textshaping","yaml")
 
 for (pkg in required_packages) {
-  if (!requireNamespace(pkg, quietly = TRUE)) {
-    install.packages(pkg)
-  }
   library(pkg, character.only = TRUE)
 }
 
@@ -41,9 +38,9 @@ genovi -i {sample_dir/08_bakta/{sample_name}_bakta.gbff} -o genovi -s draft --ti
 mv genovi/* {sample_dir/17_genovi}
 ```
 
-```{r genovi,echo=FALSE,results="asis"}
+```{r genovi,echo=FALSE,results="asis", warning=FALSE}
 paths <- readLines(file_path)
-genovi_png <- paths[22]
+genovi_png <- paths[20]
 
 
 if (file.exists(genovi_png) && file.info(genovi_png)$size > 0) {

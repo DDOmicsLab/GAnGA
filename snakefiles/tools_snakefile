@@ -5,9 +5,8 @@ rule all:
     input: 
                 os.path.join(current_directory, "flags/rgi.done"),
                 os.path.join(current_directory, "flags/mobileogdb.done"),
-                os.path.join(current_directory, "flags/crispr.done"),
+                os.path.join(current_directory, "flags/macsyfinder.done"),
                 os.path.join(current_directory, "flags/pocp.done"),
-                os.path.join(current_directory, "flags/minimap2.done"),
                 os.path.join(current_directory, "flags/r_packages.done"),
 
 
@@ -190,87 +189,41 @@ rule mobileOG_db_install:
         """
 
 
-rule CRISPRcasIdentifier_setup:
+rule Macsyfinder:
     input:
 
     output:
-        flag=os.path.join(current_directory, "flags/crispr.done")
+        flag=os.path.join(current_directory, "flags/macsyfinder.done")
     params:
         cd=current_directory,
         tools_dir=lambda wildcards:config["parameters"]["path_to_tools_dir"],
-        sha256_v11="b8677576fd60e0a9862ff6d143626105f634edebe433f6421e7efa269dd241bb",
-        sha256_hmm_sets="1fa356d92c949e83281ff2af8b821b6d0fdfc42a75cbe775c81fd92d3ae0e0b6",
-        sha256_trained_models="8867d714ac44de0537e6799c1c7228f9ec1a3f3106fec04d5d9bf1333e7c7888"
+        
     conda:
-        "envs/crispr.yaml"
+        "envs/macsyfinder.yaml"
     threads:
         20
     shell:
         """
-        echo "🚀 Setting up CRISPRcasIdentifier..."
-        mkdir -p {params.tools_dir}/ganga_tools/
-        cd {params.tools_dir}/ganga_tools/
-        mkdir -p crispr
+        echo "Setting up MacSyFinder models..."
 
-        CRISPR_DIR="crispr/CRISPRcasIdentifier-1.1.0"
+        MODELS_DIR={params.tools_dir}/ganga_tools/macsyfinder
+        mkdir -p $MODELS_DIR
 
-
-        files_to_check=(
-            "crispr/v1.1.0.tar.gz:{params.sha256_v11}"
-            "$CRISPR_DIR/HMM_sets.tar.gz:{params.sha256_hmm_sets}"
-            "$CRISPR_DIR/trained_models.tar.gz:{params.sha256_trained_models}"
-        )
-
-        need_setup=false
-
-
-        for entry in "${{files_to_check[@]}}"; do
-            file="${{entry%%:*}}"
-            checksum="${{entry##*:}}"
-
-            if [ ! -f "$file" ]; then
-                echo "⚠️ Missing: $(basename "$file")"
-                need_setup=true
+        install_if_missing() {{
+            PKG=$1
+            if [ -d "$MODELS_DIR/$PKG" ] && [ -d "$MODELS_DIR/$PKG/profiles" ] && [ -d "$MODELS_DIR/$PKG/definitions" ]; then
+                echo "  ✔ $PKG already installed, skipping."
             else
-                echo "$checksum  $file" | sha256sum -c - >/dev/null 2>&1 || {{
-                    echo "⚠️ Corrupted: $(basename "$file"), will redownload"
-                    need_setup=true
-                }}
+                echo "  ↓ Installing $PKG..."
+                rm -rf $MODELS_DIR/$PKG
+                msf_data install --target $MODELS_DIR $PKG
             fi
-        done
+        }}
 
-        if [ "$need_setup" = true ]; then
-            echo "📦 Downloading CRISPRcasIdentifier v1.1.0..."
-            rm -rf "$CRISPR_DIR"
-
-            cd crispr
-
-            wget -O v1.1.0.tar.gz https://github.com/BackofenLab/CRISPRcasIdentifier/archive/v1.1.0.tar.gz
-            echo "{params.sha256_v11}  v1.1.0.tar.gz" | sha256sum -c - || {{
-                echo "❌ Checksum failed for v1.1.0.tar.gz"
-                exit 1
-            }}
-            tar -xzf v1.1.0.tar.gz
-
-            echo "⬇️ Downloading HMM sets and trained models..."
-            gdown --fuzzy https://drive.google.com/file/d/1YbTxkn9KuJP2D7U1-6kL1Yimu_4RqSl1/view?usp=sharing
-            mv HMM_sets.tar.gz CRISPRcasIdentifier-1.1.0/HMM_sets.tar.gz
-            echo "{params.sha256_hmm_sets}  CRISPRcasIdentifier-1.1.0/HMM_sets.tar.gz" | sha256sum -c - || {{
-                echo "❌ Checksum failed for HMM_sets.tar.gz"
-                exit 1
-            }}
-
-            gdown --fuzzy https://drive.google.com/file/d/1Nc5o6QVB6QxMxpQjmLQcbwQwkRLk-thM/view?usp=sharing
-            mv trained_models.tar.gz CRISPRcasIdentifier-1.1.0/trained_models.tar.gz
-            echo "{params.sha256_trained_models}  CRISPRcasIdentifier-1.1.0/trained_models.tar.gz" | sha256sum -c - || {{
-                echo "❌ Checksum failed for trained_models.tar.gz"
-                exit 1
-            }}
-
-            echo "✅ CRISPRcasIdentifier setup complete."
-        else
-            echo "✅ CRISPRcasIdentifier already exists and verified."
-        fi
+        install_if_missing CasFinder
+        install_if_missing TXSScan
+        install_if_missing CONJScan
+        install_if_missing TFFscan
 
         cd {params.cd}
         echo -n > {output}
@@ -352,41 +305,4 @@ rule POCP_setup:
         echo -n > {output}
         """
 
-rule Minimap2_setup:
-    output:
-        os.path.join(current_directory, "flags/minimap2.done")
-    params:
-        tools_dir=lambda wildcards:config["parameters"]["path_to_db_dir"],
-        cd=current_directory,
-        sha256="56e910107685c2448c5b673e094098bfdf70472bfa46f0b38c617edb8438e0dd"
-    shell:
-        """
-        echo " Setting up Minimap2..."
 
-        mkdir -p {params.tools_dir}/ganga_tools
-        cd {params.tools_dir}/ganga_tools
-
-        if [ ! -d "minimap2" ]; then
-            mkdir minimap2
-            cd minimap2
-
-            echo "Downloading Minimap2 v2.28..."
-            curl -LO https://github.com/lh3/minimap2/releases/download/v2.28/minimap2-2.28_x64-linux.tar.bz2
-
-            echo "Extracting Minimap2..."
-            tar -xvjf minimap2-2.28_x64-linux.tar.bz2
-
-            echo "Moving binary to tools directory..."
-            mv minimap2-2.28_x64-linux/minimap2 .
-
-            echo "Cleaning up..."
-            rm -rf minimap2-2.28_x64-linux*
-
-            cd {params.cd}
-        else
-            echo "✅ Minimap2 is already installed. Skipping."
-        fi
-
-        cd {params.cd}
-        echo -n > {output}
-        """

@@ -1,0 +1,9 @@
+name: macsyfinder
+channels:
+  - bioconda
+  - conda-forge
+  - defaults
+dependencies:
+  - python>=3.10
+  - hmmer>=3.1
+  - macsyfinder=2.1.6

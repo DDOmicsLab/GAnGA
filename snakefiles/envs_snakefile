@@ -74,7 +74,7 @@ rule mobileogdb_env:
 
 rule crispr_env:
     output: touch("flags/crispr_env.done")
-    conda:  "envs/crispr.yaml"
+    conda:  "envs/macsyfinder.yaml"
     shell:  "touch {output}"
 
 rule panvita_env:
@@ -94,7 +94,7 @@ rule pocp_env:
 
 rule checkm_env:
     output: touch("flags/checkm_env.done")
-    conda:  "envs/checkm.yaml"
+    conda:  "envs/checkm2.yaml"
     shell:  "touch {output}"
 
 rule bakta_env:

@@ -14,23 +14,20 @@ options(repos = c(CRAN = "https://cran.rstudio.com/"))
 required_packages <- c("knitr", "kableExtra", "dplyr", "BiocManager", "rmarkdown", "rvest", "jsonlite", "readr", "data.table", "xml2", "fastqcr","textshaping", "devtools", "png", "grid","gridExtra")
 
 for (pkg in required_packages) {
-  if (!requireNamespace(pkg, quietly = TRUE)) {
-    install.packages(pkg)
-  }
   library(pkg, character.only = TRUE)
 }
 
 file_path <- "absolute_paths.txt"
 
 paths <- readLines(file_path)
-outdir <- paths[36] 
-sample_dir <- paths[38]
-post_assembly_quast_dir <- paths[24]
-post_polish_quast_dir <- paths[25]
-post_assembly_checkm_dir <- paths[26]
-post_polish_checkm_dir <- paths[27]
-sample_name <- paths[39]
-cd <- paths[37]
+outdir <- paths[34] 
+sample_dir <- paths[36]
+post_assembly_quast_dir <- paths[22]
+post_polish_quast_dir <- paths[23]
+post_assembly_checkm_dir <- paths[24]
+post_polish_checkm_dir <- paths[25]
+sample_name <- paths[37]
+cd <- paths[35]
 ```
 
 ## Quality Check
@@ -51,7 +48,7 @@ Chopper output files are stored in `00_chopper` directory in the specified `outd
 ```{r chopper, echo=FALSE}
 file_path <- "absolute_paths.txt"
 paths <- readLines(file_path)
-chopper <- paths[40]
+chopper <- paths[39]
 ```
 
 Following is the command used for performing FastQC analysis on the trimmed reads:
@@ -82,36 +79,31 @@ sed -i '1,34d' {sample_dir/04_checkm/post_assembly/table.txt}
 checkm ssu_finder {sample_dir/01_flye/assembly.fasta} -x fasta {sample_dir/01_flye/} {sample_dir/04_checkm/post_assembly/} -t 20 &> {sample_dir/logs/checkm_post_assembly.log}
 ```
 
-```{r checkm_post_assembly, echo=FALSE}
+
+```{r checkm_post_assembly, echo=FALSE, warning=FALSE}
 # Read the absolute paths from the file into a list
 paths <- readLines(file_path)
 checkm_post <- paths[3]
 
-# Process the CheckM post-assembly file
-lines_assembly <- readLines(checkm_post)
-total_lines_assembly <- length(lines_assembly)
+checkm_df <- read_tsv(checkm_post,
+  show_col_types = FALSE
+)
+checkm_df %>%
+  kable(
+    align = "c",
+    caption = "Genome completeness and contamination after polishing"
+  ) %>%
+  kable_styling(
+    full_width = FALSE,
+    bootstrap_options = c("striped", "hover"),
+    position = "center"
+  ) %>%
+  row_spec(0, bold = TRUE) %>%
+  scroll_box(
+    width = "900px",
+    height = "300px"
+  )
 
-fifth_last_line_assembly <- lines_assembly[total_lines_assembly - 4]
-third_last_line_assembly <- lines_assembly[total_lines_assembly - 2]
-
-# Clean up spaces
-third_last_line_assembly <- gsub("[[:space:]]{2,}", "\t", third_last_line_assembly)
-fifth_last_line_assembly <- gsub("[[:space:]]{2,}", "\t", fifth_last_line_assembly)
-third_last_line_assembly <- trimws(third_last_line_assembly)
-fifth_last_line_assembly <- trimws(fifth_last_line_assembly)
-
-# Write the processed data into a new file
-writeLines(c(fifth_last_line_assembly, third_last_line_assembly), "temp/checkm_table_post_assembly.tsv", sep = "\n")
-
-# Read and display the TSV file
-tsv_data_assembly <- read.delim("temp/checkm_table_post_assembly.tsv", header = TRUE, sep = "\t")
-colnames(tsv_data_assembly) <- c("Bin Id", "Marker lineage", "No. of genomes", "No. of markers", "No. of marker sets", "0", "1", "2", "3", "4", "+5", "Completeness", "Contamination", "Strain heterogeneity")
-
-# Display the table
-kable(tsv_data_assembly, results = "asis", align = "c", caption = "Genome completeness and contamination after assembly") %>%
-kable_styling(full_width = FALSE, position = "center") %>%
-row_spec(0, bold = TRUE) %>% # Bold the header row
-scroll_box(width = "900px", height = "300px")
 ```
 
 For more details, CheckM-post_assembly output files are saved here
@@ -119,8 +111,7 @@ For more details, CheckM-post_assembly output files are saved here
 | Filename                                                                                     | Location                           | Description                                                  |
 |------------------------------|-------------------|-----------------------|
 | [table.txt](file://`r file.path(checkm_post)`)                                         | sample_dir/04_checkm/post_assembly | Completeness and contamination statistics after assembly     |
-| [ssu.fna](file://`r file.path(post_assembly_checkm_dir, 'ssu.fna')`)                 | sample_dir/04_checkm/post_assembly | Identification of SSU (16S) rRNA in sequences after assembly |
-| [ssu_summary.tsv](file://`r file.path(post_assembly_checkm_dir, 'ssu_summary.tsv')`) | sample_dir/04_checkm/post_assembly | Summary statistics of SSU rRNAs                              |
+
 
 ### Completeness and Contamination- Post Polishing
 
@@ -133,40 +124,34 @@ Following is the command used for assembling the genome:
 ``` bash
 checkm lineage_wf {sample_dir/03_racon/} {sample_dir/04_checkm/post_polish/} -t 20 &> {sample_dir/04_checkm/post_polish/table.txt}
 sed -i '1,34d' {sample_dir/04_checkm/post_polish/table.txt}
-checkm ssu_finder {sample_dir/03_racon/polish.fasta -x fasta {sample_dir/03_racon/} {sample_dir/04_checkm/post_polish/} -t 20 &> {sample_dir/logs/checkm_post_polish.log}
+checkm ssu_finder {sample_dir/03_racon/polish.fasta} -x fasta {sample_dir/03_racon/} {sample_dir/04_checkm/post_polish/} -t 20 &> {sample_dir/logs/checkm_post_polish.log}
 ```
 
-```{r checkm_post_polish, echo=FALSE}
+```{r checkm_post_polish, echo=FALSE, warning=FALSE}
 # Read the absolute paths from the file into a list
 file_path <- "absolute_paths.txt"  # Change this to your actual file path
 paths <- readLines(file_path)
 checkm_post <- paths[4]
 
-# Process the CheckM post-polish file
-lines_polish <- readLines(checkm_post)
-total_lines_polish <- length(lines_polish)
+checkm_df <- read_tsv(checkm_post,
+  show_col_types = FALSE
+)
+checkm_df %>%
+  kable(
+    align = "c",
+    caption = "Genome completeness and contamination after polishing"
+  ) %>%
+  kable_styling(
+    full_width = FALSE,
+    bootstrap_options = c("striped", "hover"),
+    position = "center"
+  ) %>%
+  row_spec(0, bold = TRUE) %>%
+  scroll_box(
+    width = "900px",
+    height = "300px"
+  )
 
-fifth_last_line_polish <- lines_polish[total_lines_polish - 4]
-third_last_line_polish <- lines_polish[total_lines_polish - 2]
-
-# Clean up spaces
-third_last_line_polish <- gsub("[[:space:]]{2,}", "\t", third_last_line_polish)
-fifth_last_line_polish <- gsub("[[:space:]]{2,}", "\t", fifth_last_line_polish)
-third_last_line_polish <- trimws(third_last_line_polish)
-fifth_last_line_polish <- trimws(fifth_last_line_polish)
-
-# Write the processed data into a new file
-writeLines(c(fifth_last_line_polish, third_last_line_polish), "temp/checkm_table_post_polish.tsv", sep = "\n")
-
-# Read and display the TSV file
-tsv_data_polish <- read.delim("temp/checkm_table_post_polish.tsv", header = TRUE, sep = "\t")
-colnames(tsv_data_polish) <- c("Bin Id", "Marker lineage", "No. of genomes", "No. of markers", "No. of marker sets", "0", "1", "2", "3", "4", "+5", "Completeness", "Contamination", "Strain heterogeneity")
-
-# Display the table
-kable(tsv_data_polish, results = "asis", align = "c", caption = "Genome completeness and contamination after polishing") %>%
-kable_styling(full_width = FALSE, position = "center") %>%
-row_spec(0, bold = TRUE) %>% # Bold the header row
-scroll_box(width = "900px", height = "300px")  
 ```
 
 For more details, CheckM-post_polishing output files are saved here
@@ -174,8 +159,6 @@ For more details, CheckM-post_polishing output files are saved here
 | Filename                                                                                   | Location                         | Description                                                   |
 |------------------------------|-------------------|-----------------------|
 | [table.txt](file://`r file.path(checkm_post)`)                                       | sample_dir/04_checkm/post_polish | Completeness and contamination statistics after polishing     |
-| [ssu.fna](file://`r file.path(post_polish_checkm_dir, 'ssu.fna')`)                 | sample_dir/04_checkm/post_polish | Identification of SSU (16S) rRNA in sequences after polishing |
-| [ssu_summary.tsv](file://`r file.path(post_polish_checkm_dir, 'ssu_summary.tsv')`) | sample_dir/04_checkm/post_polish | Summary statistics of SSU rRNAs                               |
 
 ### Assembly QC
 

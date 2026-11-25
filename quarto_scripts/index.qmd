@@ -7,7 +7,7 @@ editor: visual
 
 This report summarizes the results from several genome analysis tools.
 
-```{r, include=FALSE}
+```{r, include=FALSE, warning=FALSE}
 # Update TinyTeX
 tinytex::tlmgr_update()
 ```

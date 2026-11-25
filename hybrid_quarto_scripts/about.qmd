@@ -23,10 +23,10 @@ for (pkg in required_packages) {
 file_path <- "absolute_paths.txt"
 
 paths <- readLines(file_path)
-outdir <- paths[38] 
-sample_dir <- paths[40]
-sample_name <- paths[41]
-cd <- paths[39]
+outdir <- paths[36] 
+sample_dir <- paths[38]
+sample_name <- paths[39]
+cd <- paths[37]
 ```
 The current working directory is:
 
