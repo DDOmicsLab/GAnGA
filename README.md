@@ -190,6 +190,25 @@ Note: For long-read data, use the ```16S_longsnakefile``` and ```16S_longconfig.
 
 
 ## Execution
+
+#### ⚙️ Computing resources are set automatically
+
+GAnGA adjusts the threads and memory of every tool to the computer it runs on, so you do not need to edit thread numbers in `config.yaml`. At the start of each run it detects the CPU threads and the free memory, including limits set by Docker, cgroups or a job scheduler (SLURM, PBS, SGE or LSF). It always leaves at least 2 threads and 2 GB of memory free for the operating system, and it lowers Snakemake's `--cores` if a larger value is given, so that all jobs running in parallel together still respect this reserve.
+
+To preview what GAnGA will use on your computer, run:
+
+```
+python scripts/ganga_resources.py --config config.yaml
+```
+
+You can then start the workflow with `--cores all` and let GAnGA decide:
+
+```
+snakemake --use-conda --cores all
+```
+
+The behaviour can be changed in the `resources` block of `config.yaml`. Set `reserve_threads` or `reserve_memory_gb` higher to keep more of the computer free, or set `max_threads` or `max_memory_gb` to cap GAnGA when you share the computer with others. Any `threads: auto` under `parameters` can also be replaced by a number, which GAnGA treats as an upper limit for that tool.
+
 #### 🧬 GAnGA Configuration
 
 Below are the setup instructions for different sequencing read types.

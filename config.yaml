@@ -19,6 +19,22 @@ samples:
 workflow: "short" #options: "short", "long", "hybrid"
 
 #----------------------------------------------------------------------------------------------------------------------------
+# Computing resources (adjusted automatically to your computer)
+#----------------------------------------------------------------------------------------------------------------------------
+# At the start of every run, GAnGA detects the CPU threads and free memory of the computer (including limits set by
+# Docker, cgroups, SLURM, PBS, SGE or LSF) and sets the threads and memory of every tool below to fit.
+# At least 2 threads are always left free for the operating system and other programs.
+# Every "threads: auto" or "memory: auto" under "parameters" is filled in automatically. You may write a number
+# instead; GAnGA uses it, but lowers it if the computer cannot provide it.
+# Preview the values for your computer with:  python scripts/ganga_resources.py --config config.yaml
+# Then simply run with:                        snakemake --use-conda --cores all
+resources:
+  reserve_threads: 2      # threads kept free for the system (minimum 2; increase to keep more free)
+  reserve_memory_gb: 2    # memory (GB) kept free for the system
+  max_threads: 0          # 0 = no extra limit; otherwise GAnGA never uses more threads than this
+  max_memory_gb: 0        # 0 = no extra limit; otherwise GAnGA never uses more memory (GB) than this
+
+#----------------------------------------------------------------------------------------------------------------------------
 # Advanced Options
 #----------------------------------------------------------------------------------------------------------------------------
 preset: full
@@ -68,70 +84,74 @@ disabled_modules:
 
 #Set parameters or options for the whole run
 #these are the default parameters, only change if you know what you're doing
+#"threads: auto" is set to fit your computer (see "Computing resources" above); a number is used as an upper limit.
 parameters:
   fastqc: 
     options: ""
-    threads: 10
-  Trimmomatic: " SLIDINGWINDOW:4:15 MINLEN:36 "
+    threads: auto
+  Trimmomatic:
+    options: "SLIDINGWINDOW:4:15 MINLEN:36"
+    threads: auto
+    memory: auto    # Java heap, e.g. "4G"
   Unicycler: 
     options: "--min_fasta_length 1000" 
-    threads: 8 
+    threads: auto 
   Chopper:
     quality: "7"
     min_length: "1000"
-    threads: 8
+    threads: auto
   Flye: 
-    options: "-t 8 --asm-coverage 50 --genome-size 5m"
+    options: "--asm-coverage 50 --genome-size 5m" # threads are set by "threads" below; do not add -t here
     sequencing_type: "--nano-raw" #enter your sequencing type for e.g. --nano-raw, --nano-corr, --pacbio-raw, etc. Refer to https://github.com/mikolmogorov/Flye/blob/flye/docs/USAGE.md for more details
-    threads: 8
+    threads: auto
   Minimap2:
-    options: "-t 8"
+    options: "" # threads are set by "threads" below; do not add -t here
     ax: "map-ont" #enter map-ont or map-pb based on the sequencing platform used (map-ont for Oxford-Nanopore and map-pb for Pacific Biosciences)
-    threads: 8
+    threads: auto
   Racon: 
     options: ""
-    threads: 8
+    threads: auto
   checkm:
     options: ""
-    threads: 8
+    threads: auto
   quast: 
     options: ""
-    threads: 8
+    threads: auto
   fastANI: 
     options: ""
-    threads: 8
+    threads: auto
   RagTag:
     options: ""
-    threads: 8
+    threads: auto
   BWA:
-    threads: 8
+    threads: auto
   Pilon: 
-    memory: "8G"
-    threads: 8
+    memory: auto    # Java heap; "auto" uses about 80% of usable memory (4-32 GB), or give a value such as "8G"
+    threads: auto
     options: ""
   Barrnap: 
     options: ""
-    threads: 8
+    threads: auto
   RGI: 
     options: "--local --clean --include_loose"
-    threads: 8
+    threads: auto
   Bakta:
     options: "--min-contig-length 200 --compliant --force --skip-plot"
-    threads: 8
+    threads: auto
   Phigaro: 
     options: "--save-fasta -d"
-    threads: 8
+    threads: auto
   mobileog:
     options: "-k 15 -e 1e-20 -p 90 -q 90"
   Macsyfinder:
     options: ""
-    threads: 8
+    threads: auto
   genovi:
     COGs: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     options: "-cs paradise -bc white "
   antismash: 
     options: "--fullhmmer --clusterhmmer --tigrfam --asf --cc-mibig --cb-general --cb-subclusters --cb-knownclusters --pfam2go --rre --smcog-trees --tfbs"
-    threads: 8
+    threads: auto
 
 #Add expected quality thresholds
 quality_thresholds:

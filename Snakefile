@@ -4,6 +4,10 @@ import os
 import json
 data_dir = config["outdir"]
 current_directory = os.getcwd()
+
+# Adjust threads and memory in config to this computer (keeps at least 2 threads free).
+# Must come before the workflow-specific rules are included.
+include: "rules/resources.smk"
 #------------------------------------------------------------------------------------------------------
 
 presets = config.get("presets", {})

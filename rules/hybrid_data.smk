@@ -36,12 +36,12 @@ rule Trimmomatic:
         fwd_unpaired = os.path.join(data_dir, "{sample}", "01_trimmed_reads", "forward_unpaired.fastq.gz"),
         rev_paired   = os.path.join(data_dir, "{sample}", "01_trimmed_reads", "reverse_paired.fastq.gz"),
         rev_unpaired = os.path.join(data_dir, "{sample}", "01_trimmed_reads", "reverse_unpaired.fastq.gz")
-    threads: 10
+    threads: config["parameters"]["Trimmomatic"]["threads"]
     resources:
-        mem_mb = lambda wc, threads: threads * 2000
+        mem_mb = config["parameters"]["Trimmomatic"]["mem_mb"]
     params:
-        extra = "SLIDINGWINDOW:4:15 MINLEN:36",
-        xmx   = lambda wc, resources: f"-Xmx{resources.mem_mb // 1024}g"
+        extra = config["parameters"]["Trimmomatic"]["options"],
+        xmx   = "-Xmx" + config["parameters"]["Trimmomatic"]["memory"]
     log:
         os.path.join(data_dir, "{sample}", "logs", "trimmomatic.log"),
     conda:
@@ -202,6 +202,8 @@ rule Pilon:
         os.path.join(data_dir,"{sample}/logs/pilon.log"),
     threads:
         config["parameters"]["Pilon"]["threads"],
+    resources:
+        mem_mb = config["parameters"]["Pilon"]["mem_mb"]
     shell:
         """
         set -euo pipefail
@@ -749,7 +751,7 @@ rule Antismash:
     log:
         os.path.join(data_dir,"{sample}/logs/antismash.log")
     threads:
-        30
+        config["parameters"]["antismash"]["threads"]
     conda:
         "../envs/antismash.yaml"
     shell:
