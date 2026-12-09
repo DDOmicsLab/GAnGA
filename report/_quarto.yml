@@ -1,0 +1,76 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - "*.qmd"
+
+website:
+  title: "GAnGA genome report"
+  search:
+    location: sidebar
+    type: overlay
+  sidebar:
+    style: docked
+    collapse-level: 2
+    contents:
+      - text: "Overview"
+        href: index.qmd
+      - text: "1. Reads and input quality"
+        href: 01_reads.qmd
+      - text: "2. Assembly and polishing"
+        href: 02_assembly.qmd
+      - text: "3. Taxonomy"
+        href: 03_taxonomy.qmd
+      - text: "4. Annotation"
+        href: 04_annotation.qmd
+      - text: "5. Resistome and virulome"
+        href: 05_resistome_virulome.qmd
+      - text: "6. Mobilome and defence"
+        href: 06_mobilome.qmd
+      - text: "7. Secretion systems"
+        href: 07_secretion.qmd
+      - text: "8. Biosynthetic gene clusters"
+        href: 08_bgc.qmd
+      - text: "9. Integrated genome view"
+        href: 09_integrated_genome_view.qmd
+      - text: "10. Cohort comparison"
+        href: 10_cohort.qmd
+      - text: "11. Figure gallery"
+        href: 11_figures.qmd
+      - text: "12. File manifest"
+        href: 12_files.qmd
+      - text: "13. Methods and reproducibility"
+        href: 13_methods.qmd
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    toc-location: right
+    toc-depth: 3
+    code-fold: true
+    code-tools: false
+    link-external-newwindow: true
+    fig-responsive: true
+
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: false
+
+# Figure settings. Values here override the `figures:` block of report_config.yaml.
+figures:
+  width_single_mm: 85
+  width_onehalf_mm: 114
+  width_double_mm: 174
+  height_mm: 70
+  dpi_png: 300
+  dpi_tiff: 600
+  base_font_pt: 8
+  font_family: Helvetica
+  palette: okabe_ito
+  # Add 'tiff' for 600 dpi LZW TIFF; it is left out by default because the TIFFs
+  # are about three times the size of everything else in the report put together.
+  formats: [pdf, svg, png]

@@ -1,0 +1,139 @@
+---
+title: "Mobilome and defence"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+bak <- parse_bakta_features(); feat <- build_feature_table(bakta = bak)
+atlas <- build_contig_atlas(features = feat, bakta = bak)
+ph <- parse_phigaro(); mob_sum <- parse_mobileog_summary(); mob_aln <- parse_mobileog_alignment()
+mob_cat <- if (nrow(mob_aln)) dplyr::count(mob_aln, category = major_category, name = "count") else
+  tibble(category = character(), count = numeric())
+cas_hits <- parse_macsyfinder("macsyfinder_crispr_best_solution_tsv")
+cas_sys <- macsy_systems(cas_hits)
+if (!nrow(cas_sys)) { ci <- parse_crispr_casidentifier()
+  if (nrow(ci)) cas_sys <- dplyr::transmute(ci, system_id = sequence, model = subtype,
+    wholeness = NA_real_, score = score, n_genes = NA_real_, loci = NA_real_) }
+dm <- defence_vs_mobilome(features = feat, bakta = bak)
+cl <- crispr_loci(features = feat, bakta = bak)
+cl_tab <- if (nrow(cl)) dplyr::transmute(cl, locus = sub(";.*$", "", locus_title), element, name, module,
+  contig, start, end, strand, spacers = n_spacers, model_or_array = detail) else tibble()
+write_cache("defence_crispr_loci", cl_tab)
+write_cache("mobilome_prophages", ph); write_cache("mobilome_mobileog", mob_aln)
+write_cache("defence_summary", dm)
+```
+
+Prophages, insertion sequences, integrative elements and plasmid replicons form the
+mobilome: the part of the genome that moves. CRISPR-Cas is the one defence system
+family GAnGA screens for, and it is reported alongside the mobilome because the two
+co-occur in the same genomic neighbourhoods.
+
+::: {.panel-tabset}
+
+## Figures
+
+```{r}
+if (nrow(ph)) fig_block(fig_contig_cargo(dplyr::filter(atlas, Prophage > 0),
+    classes = c("Prophage", "Mobile element", "AMR gene", "Virulence factor")),
+  "F19_prophage_contigs", "Mobile and cargo features on prophage-carrying contigs.",
+  build_legend("Feature counts on every contig that carries at least one predicted prophage; where more than 40 contigs qualify, the 40 with the most features are drawn.",
+    n_obs = nrow(ph), tool = sprintf("%s and %s", tool_phrase("Phigaro"), tool_phrase("mobileOG-db")),
+    thresholds = THRESHOLDS$prediction), height_mm = 70) else
+  missing_callout("phigaro_tsv", "prophage regions")
+```
+
+```{r}
+if (nrow(mob_cat)) fig_block(fig_mobileog(mob_cat), "F20_mobileog_categories",
+  "Predicted mobile genetic elements by category.",
+  build_legend("Number of open reading frames assigned to each major mobileOG-db category.",
+    n_obs = sum(mob_cat$count), tool = tool_phrase("mobileOG-db"),
+    abbreviations = "ORF, open reading frame; IS, insertion sequence"),
+  height_mm = 65) else missing_callout("mobileog_alignment_csv", "mobile element categories")
+```
+
+```{r}
+fig_block(fig_defence_mobilome(dm, dplyr::count(cas_sys, model, name = "n")),
+  "F21_crispr_systems", "CRISPR-Cas systems and their components against the mobilome.",
+  build_legend("Counts of CRISPR-Cas systems, Cas genes, arrays and spacers, with the prophage and mobile element predictions of the same genome for comparison.",
+    n_obs = nrow(cas_sys),
+    tool = sprintf("%s, %s, %s and %s", tool_phrase("MacSyFinder"), tool_phrase("Bakta"),
+      tool_phrase("Phigaro"), tool_phrase("mobileOG-db")),
+    thresholds = "Only CRISPR-Cas is screened, so this is not a complete defence-system survey; other systems such as restriction-modification, abortive infection and retrons are not assessed.",
+    abbreviations = "Cas, CRISPR-associated; CRISPR, clustered regularly interspaced short palindromic repeats"),
+  panel_desc = c("CRISPR-Cas systems by subtype" = "number of CRISPR-Cas systems of each subtype found by the CasFinder models",
+                 "CRISPR-Cas components against the mobilome" = "Cas genes, CRISPR arrays and spacers (defence) against prophages and mobileOG-db hits (mobilome)"),
+  height_mm = if (nrow(cas_sys)) 95 else 60)
+```
+
+```{r}
+if (nrow(cl)) fig_block(fig_crispr_loci(cl, by = "locus"), "F22_crispr_loci",
+  "Architecture of every CRISPR-Cas locus and CRISPR array in the genome.",
+  build_legend(sprintf("Each panel is one locus drawn to scale: Cas genes as arrows pointing in the direction of transcription and coloured by functional module, and CRISPR arrays as green bars with one tick per repeat. Arrays within %s kb of a Cas gene are drawn with that locus; arrays with no Cas gene within that distance are shown as orphan arrays.",
+      format(OPT$coloc_window_bp / 1000)),
+    n_obs = dplyr::n_distinct(cl$locus),
+    tool = sprintf("%s for the Cas genes and system subtypes, %s for the arrays, repeats and spacers",
+      tool_phrase("MacSyFinder"), tool_phrase("Bakta")),
+    thresholds = "Gene family names are the CasFinder profile names; modules follow the functional classification of Makarova et al. (2020): adaptation (cas1, cas2, cas4), crRNA processing (cas6) and interference (effector complex and nuclease genes).",
+    abbreviations = "Cas, CRISPR-associated; crRNA, CRISPR RNA"),
+  height_mm = 14 + 22 * dplyr::n_distinct(cl$locus), tooltip = "text",
+  source_table = "data/defence_crispr_loci.tsv") else
+  missing_callout("macsyfinder_crispr_best_solution_tsv", "CRISPR-Cas loci and arrays")
+```
+
+## Tables
+
+```{r}
+show_table(ph, "mobilome_prophage_regions", "Predicted prophage regions (Phigaro)")
+show_table(mob_sum, "mobilome_mobileog_per_contig", "mobileOG-db hits per contig")
+show_table(dplyr::count(mob_aln, major_category, minor_category, name = "orfs"),
+  "mobilome_mobileog_categories", "mobileOG-db categories")
+```
+
+```{r}
+show_table(cas_sys, "defence_crispr_systems", "CRISPR-Cas systems", digits_percent = "wholeness")
+show_table(cas_hits, "defence_crispr_genes", "Cas genes in the best MacSyFinder solution")
+show_table(dplyr::filter(bak, grepl("^crispr", type)) |>
+  dplyr::select(dplyr::any_of(c("contig", "type", "start", "stop", "strand", "locus_tag", "product"))),
+  "defence_crispr_arrays", "CRISPR arrays, repeats and spacers annotated by Bakta")
+show_table(cl_tab, "defence_crispr_loci", "CRISPR-Cas loci: Cas genes and arrays with their coordinates")
+show_table(dm, "defence_vs_mobilome", "Defence and mobilome summary")
+```
+
+## Interpretation
+
+```{r}
+#| results: asis
+cat(sprintf("Phigaro predicted %s prophage region%s covering %s bp (%s of the assembly). mobileOG-db assigned %s open reading frames to %s categories. The CasFinder models found %s complete CRISPR-Cas system%s%s, and Bakta annotated %s CRISPR array%s with %s spacers.",
+  fmt_int(dm$prophages), if (dm$prophages == 1) "" else "s", fmt_int(dm$prophage_bp),
+  fmt_pct(if (sum(atlas$length) > 0) 100 * dm$prophage_bp / sum(atlas$length) else NA),
+  fmt_int(dm$mge_hits), fmt_int(dm$mge_categories), fmt_int(dm$crispr_systems),
+  if (dm$crispr_systems == 1) "" else "s",
+  if (nzchar(dm$crispr_subtypes)) paste0(" (", dm$crispr_subtypes, ")") else "",
+  fmt_int(dm$crispr_arrays), if (dm$crispr_arrays == 1) "" else "s", fmt_int(dm$crispr_spacers)))
+```
+
+::: {.callout-warning}
+## Interpretation notes
+Prophage boundaries from a homology and composition screen are approximate, and a
+prediction does not establish that the element is inducible. mobileOG-db reports
+mobility-associated protein families, so a hit marks a gene with a mobility function
+rather than a delimited element. The spacer count reflects past exposure to mobile
+elements and does not predict current immunity.
+:::
+
+## Files
+
+```{r}
+#| results: asis
+cat(paste(c(file_line("phigaro_tsv", "Phigaro prophage table"),
+  file_line("phigaro_html", "Phigaro interactive report"),
+  file_line("phigaro_fasta", "Prophage sequences"),
+  file_line("mobileog_summary_csv", "mobileOG-db per-contig summary"),
+  file_line("mobileog_alignment_csv", "mobileOG-db alignments"),
+  file_line("macsyfinder_crispr_best_solution_tsv", "CasFinder best solution"),
+  file_line("macsyfinder_crispr_summary_tsv", "CasFinder system summary"),
+  file_line("crispr_prediction_csv", "CRISPRcasIdentifier predictions (legacy)")), collapse = "\n"))
+```
+
+:::

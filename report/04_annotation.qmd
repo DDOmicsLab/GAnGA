@@ -1,0 +1,128 @@
+---
+title: "Gene prediction and functional annotation"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+bak <- parse_bakta_features(); summ <- parse_bakta_summary()
+counts <- bakta_feature_counts(summ); cds <- dplyr::filter(bak, type == "cds")
+cog <- parse_genovi_cog(); cog_src <- "GenoVi"
+if (!nrow(cog)) { cog <- cog_from_bakta(bak); cog_src <- "Bakta" }
+if (nrow(cog)) cog$category_name <- dplyr::coalesce(unname(COG_NAMES[cog$category]),
+                                                    "not in the COG scheme")
+aq <- annotation_quality(sample_name, bak)
+write_cache("annotation_features", bak); write_cache("annotation_quality", aq)
+```
+
+Annotation turns the assembly into genes. Its statistics also report back on the
+assembly: an unusually low coding density with many short genes is the signature of
+residual indel errors rather than of biology.
+
+::: {.panel-tabset}
+
+## Figures
+
+```{r}
+if (nrow(counts)) fig_block(fig_bakta_features(dplyr::filter(counts, count > 0)),
+  "F10_bakta_features", "Feature composition of the annotated genome.",
+  build_legend("Number of each feature type annotated in the polished genome; types with a count of zero are omitted.",
+    n_obs = sum(counts$count, na.rm = TRUE), tool = tool_phrase("Bakta"),
+    abbreviations = "CDS, coding sequence; sORF, small open reading frame; oriC, chromosomal origin of replication",
+    source_files = basename(gp("bakta_txt"))), height_mm = 90)
+```
+
+```{r}
+if (nrow(cog)) fig_block(fig_cog(dplyr::filter(cog, count > 0)), "F11_cog_categories",
+  "Distribution of COG functional categories.",
+  build_legend(sprintf("Share of classified proteins in each COG functional category, taken from %s.",
+      if (cog_src == "GenoVi") "the GenoVi COG table" else "the COG cross-references in the Bakta annotation"),
+    n_obs = sum(cog$count), tool = tool_phrase(if (cog_src == "GenoVi") "GenoVi" else "Bakta"),
+    abbreviations = "COG, Clusters of Orthologous Groups; the one-letter codes are expanded in the table tab"),
+  height_mm = 75) else missing_callout("genovi_cog_counts_csv", "the COG distribution")
+```
+
+```{r}
+if (nrow(cds)) fig_block(fig_cds_lengths(cds, sprintf("Forward strand: %s CDS; reverse strand: %s CDS",
+    format(sum(cds$strand == "+"), big.mark = ","), format(sum(cds$strand == "-"), big.mark = ","))),
+  "F12_cds_lengths", "Coding sequence length distribution and strand balance.",
+  build_legend("Length distribution of the predicted coding sequences, split by strand.",
+    panels = if (has("prodigal_tsv")) "Gene calls come from Prodigal." else
+      "Prodigal was not run in this workflow version, so the coding sequences annotated by Bakta are used; Bakta calls genes with Prodigal internally.",
+    n_obs = nrow(cds), tool = tool_phrase("Bakta"), abbreviations = "CDS, coding sequence",
+    statistic = sprintf("median CDS length %s bp", format(round(stats::median(cds$length)), big.mark = ","))),
+  height_mm = 75)
+```
+
+```{r}
+fig_block(fig_annotation_quality(aq), "F13_annotation_quality",
+  "Annotation statistics against the range expected for a bacterial genome.",
+  build_legend(sprintf("Coding density, the share of coding sequences shorter than 300 bp and the share annotated as hypothetical, for an assembly polished with %s.", aq$polisher),
+    tool = sprintf("%s and %s", tool_phrase("CheckM2"), tool_phrase("Bakta")),
+    thresholds = THRESHOLDS$coding_density,
+    statistic = "percentages of all coding sequences"), height_mm = 60)
+```
+
+```{r}
+image_block("bakta_png", "F14_bakta_plot", "Circular genome plot drawn by Bakta.",
+  build_legend("Circular plot of the Bakta annotation: coding sequences on both strands, non-coding RNAs, GC content and GC skew.",
+    tool = tool_phrase("Bakta")))
+```
+
+## Tables
+
+```{r}
+show_table(summ, "annotation_bakta_summary", "Bakta annotation summary")
+show_table(counts, "annotation_feature_counts", "Annotated features by type")
+```
+
+```{r}
+show_table(dplyr::select(cog, dplyr::any_of(c("category", "category_name", "supergroup",
+  "count", "percent", "source"))), "annotation_cog", "COG functional categories",
+  digits_percent = "percent")
+```
+
+```{r}
+show_table(parse_genovi_stats(), "annotation_replicons",
+  "Size, GC content and feature counts per replicon (GenoVi)", digits_percent = "gc_percent")
+show_table(aq, "annotation_quality_flags", "Annotation statistics used for the quality flag",
+  digits_percent = c("coding_density_percent", "short_cds_percent", "hypothetical_percent"))
+```
+
+## Interpretation
+
+```{r}
+#| results: asis
+hyp <- counts$count[counts$feature == "hypotheticals"]; nc <- counts$count[counts$feature == "CDSs"]
+cat(sprintf("Annotation produced %s coding sequences with a coding density of %s. %s %s %s",
+  fmt_int(if (length(nc)) nc else NA), fmt_pct(aq$coding_density_percent),
+  if (length(hyp) && length(nc) && nc > 0) sprintf("%s coding sequences (%s) are hypothetical.",
+    fmt_int(hyp), fmt_pct(100 * hyp / nc)) else "",
+  if (nrow(cds)) sprintf("The median coding sequence is %s bp and the strands carry %s and %s genes.",
+    fmt_int(stats::median(cds$length)), fmt_int(sum(cds$strand == "+")),
+    fmt_int(sum(cds$strand == "-"))) else "",
+  if (isTRUE(aq$concern)) sprintf("These statistics raise a concern: %s.", aq$notes)
+    else "These statistics show no indel-error signature."))
+```
+
+::: {.callout-warning}
+## Interpretation notes
+Functional categories are assigned by homology and indicate a predicted function, not
+evidence that the product is made. Frameshifting indels fragment genes and inflate the
+count of short coding sequences, which is why the coding density is shown against the
+85 to 90 per cent range expected for a bacterial genome.
+:::
+
+## Files
+
+```{r}
+#| results: asis
+cat(paste(c(file_line("bakta_tsv", "Bakta feature table"), file_line("bakta_txt", "Bakta summary"),
+  file_line("bakta_gff3", "Annotation in GFF3"), file_line("bakta_gbff", "Annotation in GenBank"),
+  file_line("bakta_faa", "Annotated protein sequences"),
+  file_line("prodigal_tsv", "Prodigal gene statistics"),
+  file_line("genovi_cog_counts_csv", "GenoVi COG counts"),
+  file_line("genovi_general_stats_csv", "GenoVi per-replicon statistics")), collapse = "\n"))
+```
+
+:::

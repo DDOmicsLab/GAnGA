@@ -1,0 +1,78 @@
+---
+title: "Figure gallery"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+man <- if (file.exists(FIG_MANIFEST()))
+  readr::read_csv(FIG_MANIFEST(), show_col_types = FALSE, progress = FALSE) else tibble()
+```
+
+Every figure in this report was exported before it was displayed, at three widths and
+in four formats, with the legend printed beneath it. The files are in the `figures/`
+folder beside this page, and the legends are also collected in
+`figures/figure_legends.md` for pasting into a manuscript.
+
+```{r}
+#| results: asis
+if (!nrow(man)) {
+  cat("No figure manifest was found. Render the other pages first: the manifest is written as each figure is produced.\n")
+} else {
+  cat(sprintf("%s figures were registered. Widths are %s mm (single column), %s mm (one and a half columns) and %s mm (double column); formats are PDF and SVG for vector editing, PNG at %s dpi and TIFF at %s dpi with LZW compression for submission.\n\n",
+    fmt_int(nrow(man)), FIG$width_single_mm, FIG$width_onehalf_mm, FIG$width_double_mm,
+    FIG$dpi_png, FIG$dpi_tiff))
+}
+```
+
+::: {.panel-tabset}
+
+## Legends
+
+```{r}
+#| results: asis
+if (nrow(man)) for (i in seq_len(nrow(man))) {
+  cat(sprintf("**Figure %d. %s** %s\n\n", man$figure_number[i], man$title[i], man$legend[i]))
+  if (IS_HTML && nzchar(man$files[i] %||% "")) {
+    fs <- strsplit(man$files[i], "; ")[[1]]
+    png <- grep("_174mm\\.png$", fs, value = TRUE)
+    if (length(png)) cat(sprintf('<img src="%s" alt="Figure %d" style="width:100%%;max-width:900px;">\n\n',
+      file.path(basename(FIG$dir), png[1]), man$figure_number[i]))
+    cat(sprintf("<p><small>Files: %s</small></p>\n\n",
+      paste(sprintf('<a href="%s" download>%s</a>', file.path(basename(FIG$dir), fs), fs),
+            collapse = " &middot; ")))
+  }
+}
+```
+
+## Manifest
+
+```{r}
+show_table(dplyr::select(man, dplyr::any_of(c("figure_number", "figure_id", "title",
+  "source_table", "files"))), "figure_manifest", "Figure manifest", page = 40)
+```
+
+## Regenerating a figure
+
+Each figure is one R function returning a `ggplot` object, so a figure can be changed
+without touching the page that shows it.
+
+```r
+# from the report directory
+source("R/setup_entry.R")
+feat  <- build_feature_table()
+atlas <- build_contig_atlas(features = feat)
+
+p <- fig_contig_landscape(atlas) +
+  ggplot2::labs(title = "Contigs of my isolate") +
+  ggplot2::scale_colour_brewer(palette = "Dark2", name = NULL)
+
+# re-export at the three standard widths and four formats
+export_figure(p, "F27_contig_landscape", height_mm = 80)
+```
+
+To change every figure at once, edit the `figures:` block of `report_config.yaml`
+(width, height, base font size, font family, palette, output formats and resolutions)
+and re-render; `theme_ganga()` and `export_figure()` read those values.
+
+:::

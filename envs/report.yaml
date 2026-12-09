@@ -1,0 +1,45 @@
+# envs/report.yaml
+# Everything the report module needs, so that no package is installed while the
+# report renders. Used by every rule in rules/report.smk.
+name: ganga_report
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - r-base>=4.3
+  # rendering (Quarto bundles Typst for the PDF)
+  - quarto>=1.8
+  - r-knitr
+  - r-rmarkdown
+  # data handling
+  - r-dplyr
+  - r-tidyr
+  - r-readr
+  - r-stringr
+  - r-tibble
+  - r-purrr
+  - r-jsonlite
+  - r-yaml
+  # figures
+  - r-ggplot2
+  - r-scales
+  - r-patchwork
+  - r-ggrepel
+  - r-ggdendro
+  - r-svglite
+  - r-ragg
+  - r-systemfonts
+  - r-textshaping
+  - fonts-conda-ecosystem
+  # interactive HTML
+  - r-plotly
+  - r-dt
+  - r-crosstalk
+  - r-htmltools
+  - r-htmlwidgets
+  # read QC parsing and read statistics
+  - r-fastqcr
+  - seqkit
+  # the cohort rule writes its configuration with Python
+  - python>=3.9
+  - pyyaml

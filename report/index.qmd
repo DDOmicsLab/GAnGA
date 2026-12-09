@@ -1,0 +1,167 @@
+---
+title: "Overview"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+bak <- parse_bakta_features()
+feat <- build_feature_table(sample_name, bak)
+atlas <- build_contig_atlas(sample_name, feat, bak)
+s <- genome_summary(sample_name, feat, atlas, bak)
+fq <- fasta_qc(sample_name)
+ver <- refseq_verdict(s, fq)
+migs <- migs_descriptors(s, ver)
+write_cache("contig_sequence_qc", fq)
+aq <- annotation_quality(sample_name, bak)
+write_cache("features", feat); write_cache("contigs", atlas); write_cache("summary", s)
+info <- gc_cfg$sample_info[[sample_name]] %||% list()
+organism <- trimws(paste(info$genus %||% "", info$species %||% ""))
+```
+
+This report summarises the GAnGA analysis of a single bacterial genome. Each page covers
+one stage of the workflow and ends with interpretation notes that state the thresholds
+used and their limitations. Every value shown is computed from the files in the sample
+folder; nothing is hard-coded.
+
+`r sprintf("**Sample %s**, %s-read mode.", s$sample, s$mode)`
+`r if (nzchar(organism)) sprintf("Expected organism from the sample sheet: *%s*.", organism) else "Expected organism: not recorded in the configuration."`
+
+## Genome identity card
+
+```{r}
+#| results: asis
+if (IS_PDF) {
+  idc <- tibble(
+    Property = c("Genome size (bp)", "Contigs", "Circular contigs", "Plasmid-like contigs",
+      "N50 (bp)", "GC content", "Mean depth", "Completeness", "Contamination",
+      "ANI to reference", "Aligned fraction", "Sequence type", "CDS", "rRNA genes",
+      "tRNA genes", "AMR determinants, Perfect", "AMR determinants, Strict",
+      "Virulence factors", "Prophages", "Mobile element hits", "CRISPR-Cas systems",
+      "Secretion systems", "BGC regions"),
+    Value = c(fmt_int(s$genome_size_bp), fmt_int(s$n_contigs), fmt_int(s$n_circular),
+      fmt_int(s$n_plasmid_like), fmt_int(s$n50_bp), fmt_pct(s$gc_percent),
+      if (is.na(s$mean_coverage)) "not available" else sprintf("%.1fx", s$mean_coverage),
+      fmt_pct(s$completeness_percent), fmt_pct(s$contamination_percent),
+      fmt_pct(s$ani_percent), fmt_pct(s$ani_aligned_fraction),
+      s$sequence_type %||% "not available", fmt_int(s$n_cds), fmt_int(s$n_rrna),
+      fmt_int(s$n_trna), fmt_int(s$n_amr_perfect), fmt_int(s$n_amr_strict),
+      fmt_int(s$n_virulence), fmt_int(s$n_prophage), fmt_int(s$n_mge),
+      fmt_int(s$n_crispr_systems), fmt_int(s$n_secretion_systems), fmt_int(s$n_bgc)))
+  idc$Value[is.na(idc$Value)] <- "not available"
+  half <- ceiling(nrow(idc) / 2)
+  two <- tibble(Property = idc$Property[seq_len(half)], Value = idc$Value[seq_len(half)],
+    `Property ` = c(idc$Property[-seq_len(half)], rep("", 2 * half - nrow(idc))),
+    `Value ` = c(idc$Value[-seq_len(half)], rep("", 2 * half - nrow(idc))))
+  cat(typst_table(two, sprintf("Genome identity card, %s", s$sample)))
+}
+```
+
+```{r}
+if (!IS_PDF) cards(
+  value_card("Genome size", fmt_int(s$genome_size_bp), "bp"),
+  value_card("Contigs", fmt_int(s$n_contigs)),
+  value_card("Circular contigs", fmt_int(s$n_circular)),
+  value_card("Plasmid-like contigs", fmt_int(s$n_plasmid_like)),
+  value_card("N50", fmt_int(s$n50_bp), "bp"),
+  value_card("GC content", fmt_pct(s$gc_percent)),
+  value_card("Mean depth", if (is.na(s$mean_coverage)) NA else sprintf("%.1fx", s$mean_coverage)),
+  value_card("Completeness", fmt_pct(s$completeness_percent)),
+  value_card("Contamination", fmt_pct(s$contamination_percent)),
+  value_card("ANI to reference", fmt_pct(s$ani_percent)),
+  value_card("Aligned fraction", fmt_pct(s$ani_aligned_fraction)),
+  value_card("Sequence type", s$sequence_type),
+  value_card("CDS", fmt_int(s$n_cds)),
+  value_card("rRNA genes", fmt_int(s$n_rrna)),
+  value_card("tRNA genes", fmt_int(s$n_trna)),
+  value_card("AMR, Perfect", fmt_int(s$n_amr_perfect)),
+  value_card("AMR, Strict", fmt_int(s$n_amr_strict)),
+  value_card("Virulence factors", fmt_int(s$n_virulence)),
+  value_card("Prophages", fmt_int(s$n_prophage)),
+  value_card("Mobile element hits", fmt_int(s$n_mge)),
+  value_card("CRISPR-Cas systems", fmt_int(s$n_crispr_systems)),
+  value_card("Secretion systems", fmt_int(s$n_secretion_systems)),
+  value_card("BGC regions", fmt_int(s$n_bgc))
+)
+```
+
+## Quality verdict
+
+```{r}
+#| results: asis
+cls <- c("meets the RefSeq criteria" = "verdict-high",
+         "meets every criterion that could be assessed" = "verdict-medium",
+         "does not meet the RefSeq criteria" = "verdict-low")[ver$overall]
+txt <- sprintf("Reported in the MIGS framework and checked against the NCBI requirements for a prokaryotic genome submission and the RefSeq exclusion criteria, this genome **%s**.", ver$overall)
+if (length(ver$failed)) txt <- paste0(txt, sprintf(" Criteria not met: %s.", paste(tolower(ver$failed), collapse = "; ")))
+txt <- paste(txt, "This is an automated guide, not a final judgement; NCBI runs its own checks on submission.")
+if (IS_PDF) cat("\n", txt, "\n\n") else cat(sprintf('<p>%s</p>',
+  sub("\\*\\*(.*?)\\*\\*", sprintf('<span class="%s">\\1</span>', cls), txt, perl = TRUE)))
+```
+
+```{r}
+show_table(dplyr::transmute(ver$criteria, Criterion = criterion, Requirement = requirement,
+                            Observed = observed, Status = status, Basis = basis),
+           "overview_refseq_criteria", "NCBI RefSeq readiness criteria evaluated for this genome")
+```
+
+```{r}
+show_table(migs, "overview_migs", "MIGS descriptors for this genome (Field et al., 2008)")
+```
+
+::: {.callout-note}
+## How to read the verdict
+The genome is described with the Minimum Information about a Genome Sequence (MIGS)
+specification (Field et al., 2008), the standard for isolate genomes. The quality
+criteria are those NCBI applies to prokaryotic genomes: GenBank rejects sequences shorter
+than 200 bp and sequences that begin or end with N, and RefSeq excludes assemblies with a
+contig N50 below 5,000 bp, more than 2,000 contigs or an L50 above 500, a genome length
+outside 0.3 to 15 Mb, a gene density outside 0.5 to 1.5 genes per kb, or a CheckM
+completeness below the species expectation, for which 90% is used here. NCBI gives no
+single contamination cut-off, so the widely used 5% is applied (Parks et al., 2015). The
+taxonomy check expects at least 96% ANI to the type assembly with at least 80% of the
+genome aligned; values between 95% and 96% are inconclusive. FastANI reports the
+fraction of query fragments that matched, which is used here as the aligned fraction,
+and the reference supplied to GAnGA is not necessarily the type strain. RefSeq also
+compares genome size, completeness and frameshifted genes with other genomes of the same
+species, which cannot be done from one run.
+:::
+
+```{r}
+#| results: asis
+if (isTRUE(aq$concern)) cat(sprintf(
+'\n::: {.callout-warning}\n## Annotation statistics suggest residual assembly error\n%s. See the annotation page for the full comparison.\n:::\n', aq$notes))
+```
+
+## Summary paragraph
+
+```{r}
+#| results: asis
+cat(sprintf(
+"The polished assembly of %s comprises %s contigs totalling %s bp, with an N50 of %s bp and a
+GC content of %s. %s estimates completeness at %s and contamination at %s. Average nucleotide
+identity to the supplied reference is %s over %s of fragments, which %s the 95 to 96 per cent
+boundary conventionally used to delimit a species. Annotation recovered %s coding sequences,
+%s rRNA genes and %s tRNA genes. Screening predicted %s Perfect and %s Strict antimicrobial
+resistance determinants, %s virulence factor genes, %s prophage regions, %s mobile genetic
+element hits, %s CRISPR-Cas systems, %s secretion systems and %s biosynthetic gene cluster
+regions. All of these are sequence-based predictions; none was verified experimentally.",
+  s$sample, fmt_int(s$n_contigs), fmt_int(s$genome_size_bp), fmt_int(s$n50_bp),
+  fmt_pct(s$gc_percent), s$checkm_tool %||% "CheckM", fmt_pct(s$completeness_percent),
+  fmt_pct(s$contamination_percent), fmt_pct(s$ani_percent), fmt_pct(s$ani_aligned_fraction),
+  if (is.na(s$ani_percent)) "cannot be compared with" else
+    if (s$ani_percent >= 95) "is above" else "is below",
+  fmt_int(s$n_cds), fmt_int(s$n_rrna), fmt_int(s$n_trna), fmt_int(s$n_amr_perfect),
+  fmt_int(s$n_amr_strict), fmt_int(s$n_virulence), fmt_int(s$n_prophage), fmt_int(s$n_mge),
+  fmt_int(s$n_crispr_systems), fmt_int(s$n_secretion_systems), fmt_int(s$n_bgc)))
+```
+
+```{r}
+show_table(s, "overview_summary", "All overview statistics for this genome")
+cache_links(c("features", "contigs", "summary"))
+```
+
+```{r}
+#| results: asis
+if (is_cohort) cat(sprintf("\nThis run contains %d genomes. The [cohort comparison](10_cohort.qmd) page compares them.\n", length(cohort_samples)))
+```

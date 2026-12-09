@@ -1,0 +1,93 @@
+---
+title: "Biosynthetic gene clusters"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+bgc <- parse_antismash()
+feat <- build_feature_table(); atlas <- build_contig_atlas(features = feat)
+write_cache("bgc_regions", bgc)
+```
+
+antiSMASH finds loci whose gene content matches a known class of secondary metabolite
+pathway, and compares each one with the characterised clusters in MIBiG.
+
+::: {.panel-tabset}
+
+## Figures
+
+```{r}
+if (nrow(bgc)) fig_block(fig_bgc(bgc), "F25_bgc_regions",
+  "Biosynthetic gene cluster regions.",
+  build_legend("Length of each predicted region, coloured by cluster type. The number printed at the end of a bar is the similarity to the most similar characterised MIBiG cluster, defined here as the share of genes in that MIBiG cluster with a homologue in the region.",
+    n_obs = nrow(bgc), tool = tool_phrase("antiSMASH"), thresholds = THRESHOLDS$prediction,
+    abbreviations = "BGC, biosynthetic gene cluster; MIBiG, Minimum Information about a Biosynthetic Gene cluster; NRPS, non-ribosomal peptide synthetase; PKS, polyketide synthase; RiPP, ribosomally synthesised and post-translationally modified peptide"),
+  height_mm = max(55, 12 + 6 * nrow(bgc)), tooltip = c("text", "x", "fill")) else
+  missing_callout("antismash_regions_js", "biosynthetic gene clusters")
+```
+
+```{r}
+if (nrow(bgc)) {
+  d <- dplyr::count(bgc, type, name = "n")
+  fig_block(ggplot(d, aes(n, stats::reorder(type, n), fill = type)) +
+      geom_col(width = 0.7) +
+      geom_text(aes(label = n), hjust = -0.25, size = FIG$base_font_pt / 3.2) +
+      scale_fill_manual(values = setNames(fig_pal(nrow(d)), d$type), guide = "none") +
+      scale_x_continuous(expand = expansion(mult = c(0, 0.2)),
+                         breaks = function(x) unique(floor(pretty(x)))) +
+      labs(x = "Number of regions", y = NULL),
+    "F26_bgc_types", "Regions by cluster type.",
+    build_legend("Number of predicted regions of each antiSMASH cluster type.",
+      n_obs = nrow(bgc), tool = tool_phrase("antiSMASH"), thresholds = THRESHOLDS$prediction),
+    height_mm = max(45, 12 + 7 * nrow(d)))
+}
+```
+
+## Tables
+
+```{r}
+show_table(bgc, "bgc_regions", "Predicted biosynthetic gene cluster regions",
+  digits_percent = "similarity_percent")
+```
+
+```{r}
+show_table(dplyr::filter(dplyr::select(atlas, contig, length, replicon_class,
+  dplyr::any_of("BGC region")), .data[["BGC region"]] > 0),
+  "bgc_contigs", "Contigs carrying a biosynthetic gene cluster")
+```
+
+## Interpretation
+
+```{r}
+#| results: asis
+if (nrow(bgc)) {
+  known <- sum(!is.na(bgc$similarity_percent) & bgc$similarity_percent >= 80)
+  cat(sprintf("antiSMASH predicted %s region%s covering %s bp, across %s cluster type%s (%s). %s",
+    fmt_int(nrow(bgc)), if (nrow(bgc) == 1) "" else "s", fmt_int(sum(bgc$length)),
+    fmt_int(dplyr::n_distinct(bgc$type)), if (dplyr::n_distinct(bgc$type) == 1) "" else "s",
+    paste(sort(unique(bgc$type)), collapse = ", "),
+    if (known > 0) sprintf("%s region%s match a characterised MIBiG cluster over at least 80 per cent of that cluster's genes; the rest are either partial matches or have no close characterised relative.",
+      fmt_int(known), if (known == 1) " closely" else "s closely") else
+      "No region matches a characterised MIBiG cluster over at least 80 per cent of that cluster's genes, so the products are not predictable from similarity alone."))
+} else cat("antiSMASH predicted no biosynthetic gene cluster region in this assembly.")
+```
+
+::: {.callout-warning}
+## Interpretation notes
+A predicted region is a locus with the gene content of a biosynthetic pathway. It does
+not establish that a metabolite is produced, nor what that metabolite is, unless the
+match to a characterised cluster is close. Regions at a contig edge may be truncated.
+:::
+
+## Files
+
+```{r}
+#| results: asis
+cat(paste(c(file_line("antismash_index_html", "antiSMASH interactive report"),
+  file_line("antismash_json", "antiSMASH result in JSON"),
+  file_line("antismash_regions_js", "Region data used by this page"),
+  file_line("antismash_dir", "antiSMASH output folder")), collapse = "\n"))
+```
+
+:::

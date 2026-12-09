@@ -1,0 +1,155 @@
+---
+title: "Assembly and polishing"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+asm <- read_fasta_contigs("assembly_fasta"); pol <- read_fasta_contigs("polished_fasta")
+bak <- parse_bakta_features(); feat <- build_feature_table(sample_name, bak)
+atlas <- build_contig_atlas(sample_name, feat, bak)
+qa <- parse_quast("quast_post_assembly_transposed_tsv", "post-assembly")
+if (!nrow(qa)) qa <- parse_quast("quast_post_assembly_tsv", "post-assembly")
+qp <- parse_quast("quast_post_polish_transposed_tsv", "post-polish")
+if (!nrow(qp)) qp <- parse_quast("quast_post_polish_tsv", "post-polish")
+quast <- dplyr::bind_rows(qa, qp)
+KEY <- c("Total length", "# contigs", "N50", "L50", "Largest contig", "GC (%)",
+         "Genome fraction (%)", "# misassemblies", "# mismatches per 100 kbp",
+         "# indels per 100 kbp")
+qkey <- dplyr::filter(dplyr::mutate(dplyr::filter(quast, metric %in% KEY),
+                                    value = suppressWarnings(as.numeric(value))), !is.na(value))
+ck <- dplyr::bind_rows(parse_checkm("checkm_post_assembly_tsv", "post-assembly", sample_name),
+                       parse_checkm("checkm_post_polish_tsv", "post-polish", sample_name))
+nx <- dplyr::bind_rows(nx_curve(asm$length, "post-assembly"), nx_curve(pol$length, "post-polish"))
+ragtag <- parse_ragtag_stats()
+write_cache("quast_metrics", quast)
+QUAST_PANEL_DESC <- c(
+  "Total length (bp)" = "total length of all contigs (bp)",
+  "Contigs" = "number of contigs",
+  "N50 (bp)" = "contig N50, the length of the contig at which half of the assembly is contained in contigs of that length or longer (bp)",
+  "L50 (contigs)" = "contig L50, the number of contigs that together contain half of the assembly",
+  "Largest contig (bp)" = "length of the longest contig (bp)",
+  "GC content (%)" = "GC content of the assembly (%)",
+  "Genome fraction (%)" = "percentage of the reference genome covered by the assembly",
+  "Misassemblies" = "number of misassemblies relative to the reference",
+  "Mismatches per 100 kb" = "mismatches against the reference per 100 kb",
+  "Indels per 100 kb" = "insertions and deletions against the reference per 100 kb")
+```
+
+Assembly determines everything downstream. This page compares the draft and polished
+genomes, and shows which contigs look like separate replicons.
+
+::: {.panel-tabset}
+
+## Figures
+
+```{r}
+if (nrow(nx)) fig_block(fig_nx(nx), "F05_nx_curve",
+  "Assembly contiguity before and after polishing.",
+  build_legend("Nx curve: for each percentage x of the assembly, the length of the shortest contig needed to reach that percentage when contigs are ordered longest first.",
+    n_obs = nrow(nx), tool = sprintf("contig lengths read from the FASTA files; assembly by %s",
+      tool_phrase(if (is_short) "Unicycler" else "Flye")),
+    abbreviations = "N50, the Nx value at x = 50 per cent"), height_mm = 75)
+```
+
+```{r}
+if (nrow(qkey)) fig_block(fig_quast_metrics(qkey), "F06_quast_metrics",
+  "Assembly metrics before and after polishing.",
+  build_legend("Assembly metrics of the draft and polished genomes. Genome fraction, misassemblies, mismatches and indels per 100 kb appear only when QUAST was run against a reference.",
+    n_obs = nrow(qkey), tool = tool_phrase("QUAST"),
+    abbreviations = "N50, length-weighted median contig length; L50, number of contigs needed to reach half the assembly length",
+    source_files = basename(na.omit(c(gp("quast_post_assembly_tsv"), gp("quast_post_polish_tsv"))))),
+  height_mm = 140, panel_desc = QUAST_PANEL_DESC) else missing_callout("quast_post_polish_tsv", "QUAST metrics")
+```
+
+```{r}
+has_depth <- "coverage" %in% names(atlas) && any(is.finite(atlas$coverage))
+if (nrow(atlas)) fig_block(fig_contig_landscape(atlas),
+  "F07_contig_landscape",
+  sprintf("Contig length against %s, with the replicon triage.",
+          if (has_depth) "read depth" else "GC content"),
+  build_legend(sprintf("Each point is one contig of the polished genome, placed by length and %s, sized by the number of resistance and virulence genes it carries and coloured by the replicon triage.",
+      if (has_depth) "mean read depth" else "GC content"),
+    panels = if (has_depth) NULL else
+      "The assembler did not record a per-contig read depth that survived polishing, so GC content is shown on the second axis instead; depth is then not available to the replicon triage either.",
+    n_obs = nrow(atlas),
+    tool = sprintf("%s from %s", if (has_depth) "depth and circularity" else "composition",
+                   if (is_short) "the polished assembly" else "the Flye assembly_info.txt table"),
+    thresholds = THRESHOLDS$plasmid,
+    abbreviations = if (has_depth) "x, mean read depth" else NULL), height_mm = 75,
+  tooltip = c("text", "x", "y"), source_table = "data/contigs.tsv")
+```
+
+```{r}
+if (nrow(ck)) fig_block(fig_checkm_quality(ck), "F08_checkm_quality",
+  "Completeness and contamination against the NCBI RefSeq readiness thresholds.",
+  build_legend(sprintf("Completeness and contamination of the draft and polished genomes estimated with %s.", ck$tool[1]),
+    n_obs = nrow(ck), tool = tool_phrase(ck$tool[1]),
+    thresholds = paste(THRESHOLDS$refseq, THRESHOLDS$checkm)),
+  height_mm = 75) else missing_callout("checkm_post_polish_tsv", "completeness and contamination")
+```
+
+## Tables
+
+```{r}
+show_table(tidyr::pivot_wider(quast, names_from = stage, values_from = value),
+           "assembly_quast", "QUAST metrics before and after polishing")
+```
+
+```{r}
+show_table(dplyr::select(atlas, dplyr::any_of(c("contig", "length", "coverage", "circular",
+  "repeat_contig", "gc_percent", "replicon_class", "replicon_evidence"))),
+  "assembly_contigs", "Contigs of the polished genome with the replicon triage",
+  digits_percent = "gc_percent")
+```
+
+```{r}
+show_table(ck, "assembly_checkm", "CheckM results before and after polishing",
+           digits_percent = c("completeness", "contamination", "gc", "coding_density"))
+```
+
+```{r}
+if (is_short) show_table(ragtag, "assembly_ragtag", "RagTag scaffolding statistics")
+```
+
+## Interpretation
+
+```{r}
+#| results: asis
+gv <- function(m, s) { v <- quast$value[quast$metric == m & quast$stage == s]
+  if (length(v)) suppressWarnings(as.numeric(v[1])) else NA_real_ }
+cat(sprintf("The draft assembly has %s contigs totalling %s bp with an N50 of %s bp. After polishing there are %s contigs totalling %s bp with an N50 of %s bp. %s %s",
+  fmt_int(gv("# contigs", "post-assembly")), fmt_int(gv("Total length", "post-assembly")),
+  fmt_int(gv("N50", "post-assembly")), fmt_int(gv("# contigs", "post-polish")),
+  fmt_int(gv("Total length", "post-polish")), fmt_int(gv("N50", "post-polish")),
+  if (sum(atlas$replicon_class == "plasmid-like") > 0)
+    sprintf("%d contig(s) carry enough evidence to be described as plasmid-like; the evidence for each is given in the contig table.",
+            sum(atlas$replicon_class == "plasmid-like"))
+    else "No contig carries enough evidence to be described as plasmid-like.",
+  if (is_long) "This assembly was polished with long reads only, so residual indel errors are expected; see the annotation page." else ""))
+```
+
+```{r}
+#| results: asis
+asm_note <- switch(mode,
+  short = "Short-read assemblies fragment at repeats longer than the read or insert length, so rRNA operons, insertion sequences and prophages often break the assembly. RagTag scaffolding then orders and orients the contigs against the supplied reference, which introduces reference bias into the apparent contiguity: rearrangements and regions absent from the reference cannot be recovered, and QUAST misassembly counts after scaffolding partly measure the scaffolding itself. Pilon corrects bases and small indels with the short reads but does not change the contig structure.",
+  long = "This genome was assembled from long reads alone with Flye and polished with Racon using the same long reads; no reference was used for scaffolding, so the contiguity reflects the reads rather than a reference. Long reads span most repeats, which is why such assemblies are usually far less fragmented than short-read ones and often circular. Their weakness is per-base accuracy: Racon polishing with the same reads leaves systematic homopolymer and small indel errors, which shorten or split coding sequences and depress the coding density. Read the annotation page and the coding density in the CheckM table before relying on gene counts.",
+  hybrid = "This genome was assembled from long reads with Flye, so its contiguity and circularity come from the long reads, and was then polished with Pilon using the Illumina reads mapped back with BWA; no reference was used for scaffolding. Short-read polishing removes most of the indel errors typical of long-read assemblies, but Pilon cannot correct regions where short reads map ambiguously, such as rRNA operons and repeated insertion sequences, and residual errors concentrate there. Contigs that Flye reports as circular are good candidates for complete chromosomes or plasmids.")
+cat(sprintf("\n::: {.callout-warning}\n## Interpretation notes\nContiguity statistics describe the assembly graph, not sequence correctness. Replicon assignment is a heuristic from length, depth, circularity and plasmid-associated mobileOG-db hits: contigs are called plasmid-like, never plasmids. %s\n:::\n\n", asm_note))
+```
+
+## Files
+
+```{r}
+#| results: asis
+cat(paste(c(file_line("assembly_fasta", "Draft assembly"),
+  file_line("assembly_graph_gfa", "Assembly graph"),
+  file_line("assembly_info_txt", "Flye contig table"),
+  file_line("ragtag_fasta", "RagTag scaffolds"), file_line("ragtag_stats", "RagTag statistics"),
+  file_line("mapping_bam", "Read alignment (BAM)"), file_line("mapping_sam", "Read alignment (SAM)"),
+  file_line("polished_fasta", "Polished genome"),
+  file_line("quast_post_polish_html", "QUAST report, polished genome"),
+  file_line("checkm_post_polish_tsv", "CheckM result, polished genome")), collapse = "\n"))
+```
+
+:::

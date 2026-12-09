@@ -1,0 +1,116 @@
+---
+title: "Resistome and virulome"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+incl <- isTRUE(OPT$rgi_include_loose)
+rgi <- parse_rgi(); rgi_all <- parse_rgi(include_loose = TRUE)
+amr <- dplyr::bind_rows(
+  dplyr::mutate(dplyr::count(split_terms(rgi, "drug_class"), term, cut_off, name = "n"),
+                facet = "Drug class"),
+  dplyr::mutate(dplyr::count(split_terms(rgi, "resistance_mechanism"), term, cut_off, name = "n"),
+                facet = "Resistance mechanism"))
+vf <- parse_panvita_matrix(); mech <- parse_panvita_mechanisms()
+mech_long <- if (nrow(mech)) dplyr::filter(tidyr::pivot_longer(mech, -mechanism,
+  names_to = "category", values_to = "count"), count > 0) else
+  tibble(mechanism = character(), category = character(), count = numeric())
+write_cache("resistome", rgi_all); write_cache("virulome", vf)
+```
+
+Resistance and virulence determinants are detected by sequence similarity. They describe
+what the genome encodes, not how the organism behaves.
+
+::: {.panel-tabset}
+
+## Figures
+
+```{r}
+if (nrow(amr)) fig_block(fig_amr_terms(amr), "F15_amr_terms",
+  "Resistance determinants by drug class and by mechanism.",
+  build_legend("Number of resistance determinants assigned to each CARD drug class and each resistance mechanism, coloured by the RGI cut-off. A determinant with several classes or mechanisms is counted once in each.",
+    n_obs = nrow(rgi), tool = tool_phrase("RGI"), thresholds = THRESHOLDS$rgi,
+    abbreviations = "AMR, antimicrobial resistance; CARD, Comprehensive Antibiotic Resistance Database; ARO, Antibiotic Resistance Ontology"),
+  height_mm = 120) else missing_callout("rgi_txt",
+    sprintf("resistance determinants by class; %d Perfect or Strict hits were found", nrow(rgi)))
+```
+
+```{r}
+p <- fig_amr_class_mechanism(rgi)
+if (!is.null(p)) fig_block(p, "F16_amr_class_mechanism",
+  "Drug class against resistance mechanism.",
+  build_legend("Number of determinants for each combination of CARD drug class and resistance mechanism; the count is printed in each cell.",
+    n_obs = nrow(rgi), tool = tool_phrase("RGI"), thresholds = THRESHOLDS$rgi),
+  height_mm = 95, interactive = FALSE)
+```
+
+```{r}
+if (nrow(rgi)) fig_block(fig_rgi_scatter(rgi), "F17_rgi_identity_coverage",
+  "Identity and reference coverage of each resistance hit.",
+  build_legend("Each point is one RGI hit, placed by the share of the CARD reference sequence covered and the identity to it.",
+    n_obs = nrow(rgi), tool = tool_phrase("RGI"), thresholds = THRESHOLDS$rgi),
+  height_mm = 75, tooltip = c("text", "x", "y"))
+```
+
+```{r}
+if (nrow(mech_long)) fig_block(fig_virulence(mech_long), "F18_virulence_mechanisms",
+  "Virulence factor genes by mechanism.",
+  build_legend("Number of virulence factor genes in each VFDB mechanism. PanViTa labels genes core, accessory or exclusive relative to the set of genomes analysed; with one genome all detected genes are core.",
+    n_obs = sum(mech_long$count), tool = tool_phrase("PanViTa"),
+    thresholds = THRESHOLDS$prediction, abbreviations = "VFDB, Virulence Factor Database"),
+  height_mm = 85) else missing_callout("panvita_mechanisms_csv", "virulence factors by mechanism")
+```
+
+## Tables
+
+```{r}
+show_table(dplyr::select(rgi, best_hit_aro, aro, amr_gene_family, drug_class,
+  resistance_mechanism, cut_off, identity, ref_coverage, contig, start, stop, strand, nudged),
+  "resistome_hits", sprintf("RGI hits (%s)", if (incl) "Perfect, Strict and Loose" else
+  "Perfect and Strict only"), digits_percent = c("identity", "ref_coverage"))
+```
+
+```{r}
+show_table(dplyr::count(rgi_all, cut_off, name = "hits"), "resistome_cutoffs",
+  "Hits in each RGI cut-off category, including Loose")
+```
+
+```{r}
+show_table(dplyr::arrange(vf, dplyr::desc(identity)), "virulome_hits",
+  "Virulence factor genes detected by PanViTa", digits_percent = "identity")
+show_table(mech, "virulome_mechanisms", "Virulence factor genes grouped by mechanism")
+```
+
+## Interpretation
+
+```{r}
+#| results: asis
+cat(sprintf("RGI reported %s Perfect and %s Strict hits against CARD, with %s Loose hits. %s PanViTa detected %s virulence factor genes%s.",
+  fmt_int(sum(rgi_all$cut_off == "Perfect")), fmt_int(sum(rgi_all$cut_off == "Strict")),
+  fmt_int(sum(rgi_all$cut_off == "Loose")),
+  if (incl) "Loose hits are included here because rgi_include_loose is enabled in the configuration; they fall below the CARD curated bitscore cut-off and are frequently spurious."
+    else "Loose hits are excluded from the counts and figures by default because they fall below the CARD curated bitscore cut-off and are frequently spurious; set rgi_include_loose to include them.",
+  fmt_int(nrow(vf)),
+  if (nrow(vf)) sprintf(" with a median identity of %s", fmt_pct(stats::median(vf$identity))) else ""))
+```
+
+::: {.callout-warning}
+## Interpretation notes
+These are genotypic predictions. Carrying a resistance determinant does not establish
+phenotypic resistance, which requires susceptibility testing, and carrying a virulence
+factor gene does not establish that the isolate is virulent in any particular host.
+:::
+
+## Files
+
+```{r}
+#| results: asis
+cat(paste(c(file_line("rgi_txt", "RGI hit table"), file_line("rgi_json", "RGI result with alignments"),
+  file_line("panvita_matrix_csv", "Virulence factor identity matrix"),
+  file_line("panvita_mechanisms_csv", "Virulence factors by mechanism"),
+  file_line("panvita_tabular2_tab", "VFDB alignments keyed by Bakta locus tag"),
+  file_line("panvita_dir", "PanViTa output folder")), collapse = "\n"))
+```
+
+:::

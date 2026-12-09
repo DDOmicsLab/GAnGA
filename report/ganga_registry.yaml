@@ -1,0 +1,656 @@
+# ganga_registry.yaml
+# Logical key -> where the file lives, for every GAnGA output the report reads.
+#
+# The report never hard-codes a numeric step prefix. `dir` is a regular expression
+# matched against the folder names directly under {outdir}/{sample}/ (and against
+# one level below, for folders such as 00_trimmed_reads/Fastqc). `file` is a glob
+# evaluated inside the matched folder; a vertical bar separates alternatives that
+# are tried in order, which is how CheckM2 quality_report.tsv falls back to the
+# CheckM1 table.txt. An empty `file` means the key refers to the folder itself.
+#
+# `module` is the GAnGA module (see presets in config.yaml) that produces the file.
+# The report uses it to tell "this module was not enabled" apart from "the tool ran
+# and produced nothing" and "the file is missing".
+#
+# To add a tool to the report, add its keys here and a parser in R/02_parsers.R.
+
+version: 1
+keys:
+
+  fastqc_pretrim_dir:
+    dir: '^\d{2}_fastqc$|^\d{2}_fastqc_pretrim$'
+    file: ''
+    modes: [short, hybrid]
+    module: qc
+    tool: FastQC
+    description: FastQC output folder for the raw reads
+  fastqc_pretrim_zip:
+    dir: '^\d{2}_fastqc$|^\d{2}_fastqc_pretrim$'
+    file: '*_fastqc.zip'
+    modes: [short, hybrid]
+    module: qc
+    tool: FastQC
+    description: FastQC module data for one raw read file
+  fastqc_posttrim_dir:
+    dir: '^\d{2}_trimmed_reads/Fastqc$|^\d{2}_fastqc_posttrim$'
+    file: ''
+    modes: [short, hybrid]
+    module: qc
+    tool: FastQC
+    description: FastQC output folder for the trimmed reads
+  fastqc_posttrim_r1_zip:
+    dir: '^\d{2}_trimmed_reads/Fastqc$|^\d{2}_fastqc_posttrim$'
+    file: 'forward_paired_fastqc.zip'
+    modes: [short, hybrid]
+    module: qc
+    tool: FastQC
+    description: FastQC module data for the trimmed forward reads
+  fastqc_posttrim_r2_zip:
+    dir: '^\d{2}_trimmed_reads/Fastqc$|^\d{2}_fastqc_posttrim$'
+    file: 'reverse_paired_fastqc.zip'
+    modes: [short, hybrid]
+    module: qc
+    tool: FastQC
+    description: FastQC module data for the trimmed reverse reads
+  trimmed_r1_paired:
+    dir: '^\d{2}_trimmed_reads$'
+    file: 'forward_paired.fastq.gz'
+    modes: [short, hybrid]
+    module: assembly
+    tool: Trimmomatic
+    description: Forward reads surviving trimming with their mate
+  trimmed_r2_paired:
+    dir: '^\d{2}_trimmed_reads$'
+    file: 'reverse_paired.fastq.gz'
+    modes: [short, hybrid]
+    module: assembly
+    tool: Trimmomatic
+    description: Reverse reads surviving trimming with their mate
+  trimmed_r1_unpaired:
+    dir: '^\d{2}_trimmed_reads$'
+    file: 'forward_unpaired.fastq.gz'
+    modes: [short, hybrid]
+    module: assembly
+    tool: Trimmomatic
+    description: Forward reads surviving trimming without their mate
+  trimmed_r2_unpaired:
+    dir: '^\d{2}_trimmed_reads$'
+    file: 'reverse_unpaired.fastq.gz'
+    modes: [short, hybrid]
+    module: assembly
+    tool: Trimmomatic
+    description: Reverse reads surviving trimming without their mate
+  chopper_fastq:
+    dir: '^\d{2}_chopper$'
+    file: 'filtered.fastq'
+    modes: [long, hybrid]
+    module: assembly
+    tool: Chopper
+    description: Long reads retained after length and quality filtering
+  reference_reformatted:
+    dir: '^\d{2}_trimmed_reads$|^\d{2}_chopper$'
+    file: 'modified_reference.fasta'
+    modes: [short, long, hybrid]
+    module: taxonomy
+    tool: Referencereformat
+    description: Reference genome reformatted for the comparisons
+  seqkit_stats_tsv:
+    dir: '^read_stats$'
+    file: 'seqkit_stats.tsv'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: seqkit
+    description: Read counts, bases, length quantiles and quality per read file
+  seqkit_readlen_tsv:
+    dir: '^read_stats$'
+    file: 'seqkit_readlen_processed.tsv'
+    modes: [long, hybrid]
+    module: qc
+    tool: seqkit
+    description: Per-read length and mean quality of the processed long reads
+  assembly_fasta:
+    dir: '^\d{2}_unicycler$|^\d{2}_flye$'
+    file: 'assembly.fasta'
+    modes: [short, long, hybrid]
+    module: assembly
+    tool: Unicycler / Flye
+    description: Draft assembly
+  assembly_graph_gfa:
+    dir: '^\d{2}_unicycler$|^\d{2}_flye$'
+    file: 'assembly*.gfa'
+    modes: [short, long, hybrid]
+    module: assembly
+    tool: Unicycler / Flye
+    description: Assembly graph
+  assembly_info_txt:
+    dir: '^\d{2}_flye$'
+    file: 'assembly_info.txt'
+    modes: [long, hybrid]
+    module: assembly
+    tool: Flye
+    description: Per-contig length, coverage, circularity and repeat status
+  assembler_log:
+    dir: '^\d{2}_unicycler$|^\d{2}_flye$'
+    file: 'unicycler.log|flye.log'
+    modes: [short, long, hybrid]
+    module: assembly
+    tool: Unicycler / Flye
+    description: Assembler log, carries the tool version
+  ragtag_fasta:
+    dir: '^\d{2}_ragtag$'
+    file: 'ragtag.scaffold.fasta'
+    modes: [short]
+    module: polishing
+    tool: RagTag
+    description: Contigs ordered and oriented against the reference
+  ragtag_agp:
+    dir: '^\d{2}_ragtag$'
+    file: 'ragtag.scaffold.agp'
+    modes: [short]
+    module: polishing
+    tool: RagTag
+    description: Scaffold structure, component order, orientation and gaps
+  ragtag_stats:
+    dir: '^\d{2}_ragtag$'
+    file: 'ragtag.scaffold.stats'
+    modes: [short]
+    module: polishing
+    tool: RagTag
+    description: Counts of placed and unplaced sequences and total gap length
+  ragtag_confidence:
+    dir: '^\d{2}_ragtag$'
+    file: 'ragtag.scaffold.confidence.txt'
+    modes: [short]
+    module: polishing
+    tool: RagTag
+    description: Grouping, location and orientation confidence per contig
+  mapping_bam:
+    dir: '^\d{2}_bwa$'
+    file: '*.bam'
+    modes: [short, hybrid]
+    module: polishing
+    tool: BWA + samtools
+    description: Short reads aligned to the draft assembly
+  mapping_sam:
+    dir: '^\d{2}_minimap2$'
+    file: 'aln.sam'
+    modes: [long]
+    module: polishing
+    tool: Minimap2
+    description: Long reads aligned to the draft assembly
+  polished_fasta:
+    dir: '^\d{2}_pilon$|^\d{2}_racon$'
+    file: '*_final.fasta'
+    modes: [short, long, hybrid]
+    module: polishing
+    tool: Pilon / Racon
+    description: Final polished genome used by all downstream steps
+  checkm_post_assembly_dir:
+    dir: '^\d{2}_checkm$'
+    file: 'post_assembly'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: CheckM2
+    description: CheckM2 output folder, draft assembly
+  checkm_post_polish_dir:
+    dir: '^\d{2}_checkm$'
+    file: 'post_polish'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: CheckM2
+    description: CheckM2 output folder, polished genome
+  checkm_post_assembly_tsv:
+    dir: '^\d{2}_checkm$'
+    file: 'post_assembly/quality_report.tsv|post_assembly/table.txt'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: CheckM2
+    description: Completeness and contamination of the draft assembly
+  checkm_post_polish_tsv:
+    dir: '^\d{2}_checkm$'
+    file: 'post_polish/quality_report.tsv|post_polish/table.txt'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: CheckM2
+    description: Completeness and contamination of the polished genome
+  quast_post_assembly_dir:
+    dir: '^\d{2}_quast$'
+    file: 'post_assembly'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: QUAST
+    description: QUAST output folder, draft assembly
+  quast_post_polish_dir:
+    dir: '^\d{2}_quast$'
+    file: 'post_polish'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: QUAST
+    description: QUAST output folder, polished genome
+  quast_post_assembly_tsv:
+    dir: '^\d{2}_quast$'
+    file: 'post_assembly/report.tsv'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: QUAST
+    description: Assembly metrics of the draft assembly
+  quast_post_polish_tsv:
+    dir: '^\d{2}_quast$'
+    file: 'post_polish/report.tsv'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: QUAST
+    description: Assembly metrics of the polished genome
+  quast_post_assembly_transposed_tsv:
+    dir: '^\d{2}_quast$'
+    file: 'post_assembly/transposed_report.tsv'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: QUAST
+    description: Draft assembly metrics, one row per assembly
+  quast_post_polish_transposed_tsv:
+    dir: '^\d{2}_quast$'
+    file: 'post_polish/transposed_report.tsv'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: QUAST
+    description: Polished genome metrics, one row per assembly
+  quast_post_assembly_html:
+    dir: '^\d{2}_quast$'
+    file: 'post_assembly/report.html'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: QUAST
+    description: Interactive QUAST report, draft assembly
+  quast_post_polish_html:
+    dir: '^\d{2}_quast$'
+    file: 'post_polish/report.html'
+    modes: [short, long, hybrid]
+    module: qc
+    tool: QUAST
+    description: Interactive QUAST report, polished genome
+  fastani_post_assembly_txt:
+    dir: '^\d{2}_fastANI$'
+    file: '*post_assembly.txt'
+    modes: [short, long, hybrid]
+    module: taxonomy
+    tool: FastANI
+    description: Average nucleotide identity of the draft assembly to the reference
+  fastani_post_polish_txt:
+    dir: '^\d{2}_fastANI$'
+    file: '*post_polish.txt'
+    modes: [short, long, hybrid]
+    module: taxonomy
+    tool: FastANI
+    description: Average nucleotide identity of the polished genome to the reference
+  ezaai_tsv:
+    dir: '^\d{2}_ezaai$'
+    file: '*_aai.tsv'
+    modes: [short, long, hybrid]
+    module: taxonomy
+    tool: EzAAI
+    description: Average amino-acid identity to the reference proteome
+  pocp_matrix_tsv:
+    dir: '^\d{2}_pocp$'
+    file: 'pocp-matrix.tsv'
+    modes: [short, long, hybrid]
+    module: taxonomy
+    tool: POCP
+    description: Percentage of conserved proteins against the reference
+  mlst_csv:
+    dir: '^\d{2}_mlst$'
+    file: '*_mlst.csv'
+    modes: [short, long, hybrid]
+    module: taxonomy
+    tool: mlst
+    description: PubMLST scheme, sequence type and allele numbers
+  barrnap_fasta:
+    dir: '^\d{2}_barrnap$'
+    file: '*_rrna.fa'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Barrnap
+    description: Ribosomal RNA genes with contig coordinates
+  bakta_tsv:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.tsv'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: All annotated features with coordinates and cross-references
+  bakta_txt:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.txt'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: Annotation summary with feature counts and the database version
+  bakta_gff3:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.gff3'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: Annotation in GFF3 format
+  bakta_gbff:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.gbff'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: Annotation in GenBank format
+  bakta_json:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.json'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: Complete annotation in machine-readable form
+  bakta_faa:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.faa'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: Protein sequences of the annotated CDS
+  bakta_ffn:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.ffn'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: Nucleotide sequences of the annotated features
+  bakta_fna:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.fna'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: Genome sequence as annotated by Bakta
+  bakta_png:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.png'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: Circular genome plot drawn by Bakta
+  bakta_svg:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.svg'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: Circular genome plot in vector format
+  bakta_hypotheticals_tsv:
+    dir: '^\d{2}_bakta$'
+    file: '*_bakta.hypotheticals.tsv'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Bakta
+    description: Hypothetical proteins with their sequence features
+  prodigal_tsv:
+    dir: '^\d{2}_prodigal$'
+    file: '*.tsv'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Prodigal
+    description: Per-gene statistics from Prodigal, when that rule is enabled
+  prodigal_faa:
+    dir: '^\d{2}_prodigal$'
+    file: '*_proteins.faa'
+    modes: [short, long, hybrid]
+    module: annotation
+    tool: Prodigal
+    description: Predicted protein sequences, when that rule is enabled
+  rgi_txt:
+    dir: '^\d{2}_rgi$'
+    file: '*_rgi.txt'
+    modes: [short, long, hybrid]
+    module: resistance
+    tool: RGI
+    description: All CARD hits with cut-off, identity, coverage, drug class and mechanism
+  rgi_tsv:
+    dir: '^\d{2}_rgi$'
+    file: '*_rgi.tsv'
+    modes: [short, long, hybrid]
+    module: resistance
+    tool: RGI
+    description: The same hits with semicolons inside the ORF identifier
+  rgi_json:
+    dir: '^\d{2}_rgi$'
+    file: '*_rgi.json'
+    modes: [short, long, hybrid]
+    module: resistance
+    tool: RGI
+    description: Complete RGI result including the alignments
+  panvita_dir:
+    dir: '^\d{2}_panvita$'
+    file: 'Results_vfdb'
+    modes: [short, long, hybrid]
+    module: virulence
+    tool: PanViTa (VFDB)
+    description: PanViTa output folder
+  panvita_matrix_csv:
+    dir: '^\d{2}_panvita$'
+    file: 'Results_vfdb/matriz_vfdb.csv'
+    modes: [short, long, hybrid]
+    module: virulence
+    tool: PanViTa (VFDB)
+    description: Percent identity of every virulence factor detected
+  panvita_mechanisms_csv:
+    dir: '^\d{2}_panvita$'
+    file: 'Results_vfdb/vfdb_mechanisms.csv'
+    modes: [short, long, hybrid]
+    module: virulence
+    tool: PanViTa (VFDB)
+    description: Virulence factors grouped by mechanism
+  panvita_gene_count_csv:
+    dir: '^\d{2}_panvita$'
+    file: 'Results_vfdb/vfdb_gene_count.csv'
+    modes: [short, long, hybrid]
+    module: virulence
+    tool: PanViTa (VFDB)
+    description: Number of strains carrying each virulence gene
+  panvita_strain_count_csv:
+    dir: '^\d{2}_panvita$'
+    file: 'Results_vfdb/vfdb_strain_count.csv'
+    modes: [short, long, hybrid]
+    module: virulence
+    tool: PanViTa (VFDB)
+    description: Number of virulence genes per strain
+  panvita_positions_tab:
+    dir: '^\d{2}_panvita$'
+    file: 'Results_vfdb/Positions/*.tab'
+    modes: [short, long, hybrid]
+    module: virulence
+    tool: PanViTa (VFDB)
+    description: Start, end and name of each retained virulence gene
+  panvita_tabular1_tab:
+    dir: '^\d{2}_panvita$'
+    file: 'Results_vfdb/Tabular_1/*.tab'
+    modes: [short, long, hybrid]
+    module: virulence
+    tool: PanViTa (VFDB)
+    description: All VFDB alignments keyed by Bakta locus tag, with identity and coverage
+  panvita_tabular2_tab:
+    dir: '^\d{2}_panvita$'
+    file: 'Results_vfdb/Tabular_2/*.tab'
+    modes: [short, long, hybrid]
+    module: virulence
+    tool: PanViTa (VFDB)
+    description: Retained VFDB alignments keyed by Bakta locus tag
+  phigaro_tsv:
+    dir: '^\d{2}_phigaro$'
+    file: '*.phigaro.tsv'
+    modes: [short, long, hybrid]
+    module: prophages
+    tool: Phigaro
+    description: Predicted prophage regions with coordinates and taxonomy
+  phigaro_html:
+    dir: '^\d{2}_phigaro$'
+    file: '*.phigaro.html'
+    modes: [short, long, hybrid]
+    module: prophages
+    tool: Phigaro
+    description: Interactive prophage report
+  phigaro_fasta:
+    dir: '^\d{2}_phigaro$'
+    file: '*.phigaro.fasta'
+    modes: [short, long, hybrid]
+    module: prophages
+    tool: Phigaro
+    description: Sequences of the predicted prophage regions
+  mobileog_summary_csv:
+    dir: '^\d{2}_mobileog$'
+    file: '*summary.csv'
+    modes: [short, long, hybrid]
+    module: mobile_genetic_elements
+    tool: mobileOG-db
+    description: Mobile genetic element categories counted per contig
+  mobileog_alignment_csv:
+    dir: '^\d{2}_mobileog$'
+    file: '*Alignment.Out.csv'
+    modes: [short, long, hybrid]
+    module: mobile_genetic_elements
+    tool: mobileOG-db
+    description: Every mobileOG-db hit with category, identity and ORF coordinates
+  macsyfinder_crispr_dir:
+    dir: '^\d{2}_macsyfinder$'
+    file: 'crispr'
+    modes: [short, long, hybrid]
+    module: crispr
+    tool: MacSyFinder (CasFinder)
+    description: MacSyFinder CRISPR-Cas output folder
+  macsyfinder_crispr_best_solution_tsv:
+    dir: '^\d{2}_macsyfinder$'
+    file: 'crispr/best_solution.tsv'
+    modes: [short, long, hybrid]
+    module: crispr
+    tool: MacSyFinder (CasFinder)
+    description: Cas genes of the best-scoring CRISPR-Cas systems
+  macsyfinder_crispr_summary_tsv:
+    dir: '^\d{2}_macsyfinder$'
+    file: 'crispr/best_solution_summary.tsv'
+    modes: [short, long, hybrid]
+    module: crispr
+    tool: MacSyFinder (CasFinder)
+    description: Count of each CRISPR-Cas subtype found
+  macsyfinder_secretion_dir:
+    dir: '^\d{2}_macsyfinder$'
+    file: 'secretion_systems'
+    modes: [short, long, hybrid]
+    module: secretion_systems
+    tool: MacSyFinder (TXSScan)
+    description: MacSyFinder secretion-system output folder
+  macsyfinder_secretion_best_solution_tsv:
+    dir: '^\d{2}_macsyfinder$'
+    file: 'secretion_systems/best_solution.tsv'
+    modes: [short, long, hybrid]
+    module: secretion_systems
+    tool: MacSyFinder (TXSScan)
+    description: Genes of the best-scoring secretion systems
+  macsyfinder_secretion_summary_tsv:
+    dir: '^\d{2}_macsyfinder$'
+    file: 'secretion_systems/best_solution_summary.tsv'
+    modes: [short, long, hybrid]
+    module: secretion_systems
+    tool: MacSyFinder (TXSScan)
+    description: Count of each secretion-system type found
+  crispr_prediction_csv:
+    dir: '^\d{2}_crispr$'
+    file: '*_crispr_prediction.csv'
+    modes: [short, long, hybrid]
+    module: crispr
+    tool: CRISPRcasIdentifier
+    description: Predicted CRISPR-Cas subtypes, for runs that used CRISPRcasIdentifier
+  antismash_dir:
+    dir: '^\d{2}_antismash$'
+    file: ''
+    modes: [short, long, hybrid]
+    module: biosynthetic_gene_clusters
+    tool: antiSMASH
+    description: antiSMASH output folder
+  antismash_index_html:
+    dir: '^\d{2}_antismash$'
+    file: 'index.html'
+    modes: [short, long, hybrid]
+    module: biosynthetic_gene_clusters
+    tool: antiSMASH
+    description: Interactive report of all predicted biosynthetic gene clusters
+  antismash_json:
+    dir: '^\d{2}_antismash$'
+    file: '*.json'
+    modes: [short, long, hybrid]
+    module: biosynthetic_gene_clusters
+    tool: antiSMASH
+    description: Complete antiSMASH result including all records
+  antismash_regions_js:
+    dir: '^\d{2}_antismash$'
+    file: 'regions.js'
+    modes: [short, long, hybrid]
+    module: biosynthetic_gene_clusters
+    tool: antiSMASH
+    description: Region coordinates, products and MIBiG comparisons
+  genovi_dir:
+    dir: '^\d{2}_genovi$'
+    file: ''
+    modes: [short, long, hybrid]
+    module: visual_representation
+    tool: GenoVi
+    description: GenoVi output folder
+  genovi_png:
+    dir: '^\d{2}_genovi$'
+    file: 'genovi.png'
+    modes: [short, long, hybrid]
+    module: visual_representation
+    tool: GenoVi
+    description: Circular genome map
+  genovi_svg:
+    dir: '^\d{2}_genovi$'
+    file: 'genovi.svg'
+    modes: [short, long, hybrid]
+    module: visual_representation
+    tool: GenoVi
+    description: Circular genome map in vector format
+  genovi_cog_counts_csv:
+    dir: '^\d{2}_genovi$'
+    file: 'genovi_COG_Classification.csv'
+    modes: [short, long, hybrid]
+    module: visual_representation
+    tool: GenoVi
+    description: COG category counts per replicon
+  genovi_cog_percentages_csv:
+    dir: '^\d{2}_genovi$'
+    file: 'genovi_COG_Classification_percentages.csv'
+    modes: [short, long, hybrid]
+    module: visual_representation
+    tool: GenoVi
+    description: COG category percentages per replicon
+  genovi_general_stats_csv:
+    dir: '^\d{2}_genovi$'
+    file: 'genovi_Gral_Stats.csv'
+    modes: [short, long, hybrid]
+    module: visual_representation
+    tool: GenoVi
+    description: Size, GC content and feature counts per replicon
+  software_versions_tsv:
+    dir: '^\.$'
+    file: 'software_versions.tsv'
+    modes: [short, long, hybrid]
+    module: report
+    tool: GAnGA
+    description: Version of every tool and database used in the run
+  log_dir:
+    dir: '^logs$'
+    file: ''
+    modes: [short, long, hybrid]
+    module: report
+    tool: All rules
+    description: Standard output and error of every rule
+  report_dir:
+    dir: '^\d{2}_report$'
+    file: ''
+    modes: [short, long, hybrid]
+    module: report
+    tool: GAnGA report
+    description: This report

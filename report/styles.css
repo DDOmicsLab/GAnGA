@@ -1,0 +1,16 @@
+/* GAnGA report styles */
+.cards { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0; }
+.card-stat { flex: 1 1 150px; border: 1px solid #d8d8d8; border-radius: 6px;
+             padding: 0.6rem 0.8rem; background: #fafafa; }
+.card-stat .value { font-size: 1.3rem; font-weight: 600; display: block; }
+.card-stat .label { font-size: 0.78rem; color: #555; }
+.fig-legend { font-size: 0.85rem; color: #333; margin-top: 0.4rem; }
+.fig-downloads { margin-top: 0.1rem; }
+.na { color: #8a6d3b; font-style: italic; }
+table.dataTable { font-size: 0.85rem; }
+.verdict-high { color: #006644; font-weight: 600; }
+.verdict-medium { color: #8a6d3b; font-weight: 600; }
+.verdict-low { color: #a1282c; font-weight: 600; }
+.ojs-controls { background: #f6f6f6; border: 1px solid #e0e0e0; border-radius: 6px;
+                padding: 0.6rem 0.8rem; margin-bottom: 0.8rem; }
+.ojs-controls form { display: inline-block; margin-right: 1.2rem; }

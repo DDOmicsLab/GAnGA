@@ -1,0 +1,169 @@
+---
+title: "Cohort comparison"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+samples <- gc_cfg$samples
+multi <- length(samples) > 1
+prof <- if (multi) cohort_profile(samples) else tibble()
+amr_m <- if (multi) cohort_gene_matrix(samples, "amr") else tibble()
+vf_m  <- if (multi) cohort_gene_matrix(samples, "virulence") else tibble()
+VF_MIN_ID <- 60
+amr_cm <- if (nrow(amr_m)) cluster_gene_matrix(amr_m, binary = TRUE, max_rows = 80, samples = samples) else NULL
+vf_cm <- if (nrow(vf_m)) cluster_gene_matrix(vf_m, min_value = VF_MIN_ID, max_rows = 80, samples = samples) else NULL
+cr_all <- if (multi) cohort_crispr_loci(samples) else tibble()
+cm_height <- function(cm) if (is.null(cm)) 80 else min(195, max(90, 30 + 2.1 * cm$n_shown))
+if (nrow(prof)) write_cache("cohort_profile", prof)
+```
+
+```{r}
+#| results: asis
+if (!multi) cat(sprintf("This report covers a single genome (%s), so there is nothing to compare. The cohort report that GAnGA writes to the run directory contains this page with all %s genomes of the run.\n",
+  gc_cfg$sample, fmt_int(length(samples))))
+```
+
+```{r}
+#| eval: !expr multi
+#| results: asis
+cat(sprintf("The %s genomes of this run are compared below. Every value is taken from the same files as the per-genome reports, so a number here can always be traced to one sample's page.\n",
+  fmt_int(nrow(prof))))
+```
+
+::: {.panel-tabset}
+
+## Figures
+
+```{r}
+if (nrow(prof)) {
+  d <- prof |>
+    dplyr::select(sample, `Genome size (Mb)` = genome_size_bp, Contigs = contigs,
+                  `N50 (kb)` = n50_bp, `GC (%)` = gc_percent,
+                  `Completeness (%)` = completeness_percent,
+                  `Contamination (%)` = contamination_percent) |>
+    dplyr::mutate(`Genome size (Mb)` = `Genome size (Mb)` / 1e6,
+                  `N50 (kb)` = `N50 (kb)` / 1e3) |>
+    tidyr::pivot_longer(-sample, names_to = "metric", values_to = "value")
+  fig_block(fig_cohort_stats(d), "F34_cohort_assembly",
+    "Assembly and completeness statistics across the cohort.",
+    build_legend("Assembly size, fragmentation, GC content and CheckM estimates for every genome of the run.",
+      n_obs = nrow(prof), tool = sprintf("%s and %s", tool_phrase("QUAST"),
+        tool_phrase("CheckM2")), thresholds = THRESHOLDS$checkm, sample = NULL),
+    height_mm = min(300, max(110, 3 * (16 + 4.2 * nrow(prof)))), interactive = FALSE,
+    panel_desc = c("Genome size (Mb)" = "total assembly length (Mb)",
+      "Contigs" = "number of contigs", "N50 (kb)" = "contig N50 (kb)",
+      "GC (%)" = "GC content (%)", "Completeness (%)" = "CheckM completeness (%)",
+      "Contamination (%)" = "CheckM contamination (%)"))
+}
+```
+
+```{r}
+if (nrow(prof) > 1) fig_block(fig_convergence(prof), "F35_cohort_convergence",
+  "Resistance against virulence, with mobility.",
+  build_legend("Each point is one genome, placed by its number of resistance determinants and virulence factor genes, sized by how many of its resistance determinants sit in a mobile context and coloured by whether it has a plasmid-like contig. Isolates in the upper right that are also large points combine both gene sets with evidence of mobility, the convergence pattern described for carbapenem-resistant hypervirulent lineages.",
+    n_obs = nrow(prof), tool = sprintf("%s, %s and %s", tool_phrase("RGI"),
+      tool_phrase("PanViTa"), tool_phrase("mobileOG-db")),
+    thresholds = paste(THRESHOLDS$rgi, THRESHOLDS$coloc), sample = NULL),
+  height_mm = 85, tooltip = c("text", "x", "y", "size"))
+```
+
+```{r}
+if (!is.null(amr_cm)) fig_block(fig_clustermap(amr_cm, height_mm = cm_height(amr_cm)),
+  "F36_cohort_amr", "Resistance determinants across the cohort, clustered by shared content.",
+  build_legend(sprintf("Presence of each resistance determinant (rows) in each genome (columns); a filled cell means at least one Perfect or Strict RGI hit and a grey cell that the determinant was not detected. Genomes and determinants are ordered by hierarchical clustering (Jaccard distance on presence and absence, average linkage, UPGMA), shown as dendrograms above and to the left.%s",
+      if (amr_cm$n_shown < amr_cm$n_all) sprintf(" Of %s determinants, %s are drawn, taken in turn from each genome (most widely shared first) so that every genome is represented; genomes were clustered on all of them.", fmt_int(amr_cm$n_all), fmt_int(amr_cm$n_shown)) else ""),
+    n_obs = amr_cm$n_all, tool = tool_phrase("RGI"), thresholds = THRESHOLDS$rgi,
+    sample = NULL),
+  height_mm = cm_height(amr_cm), interactive = FALSE)
+```
+
+```{r}
+if (!is.null(vf_cm)) fig_block(fig_clustermap(vf_cm, "Identity (%)", height_mm = cm_height(vf_cm)),
+  "F37_cohort_virulence",
+  sprintf("Virulence factor genes with at least %d%% identity, clustered across the cohort.", VF_MIN_ID),
+  build_legend(sprintf("Percentage amino-acid identity of each virulence factor gene (rows) to its VFDB homologue in each genome (columns). Only hits with at least %d%% identity are kept, and a grey cell means the gene was not detected at that identity. Genomes and genes are ordered by hierarchical clustering of the identity matrix (Euclidean distance, average linkage, UPGMA, with genes below the threshold set to 0), shown as dendrograms above and to the left; genomes that cluster together share a similar virulence repertoire.%s",
+      VF_MIN_ID,
+      if (vf_cm$n_shown < vf_cm$n_all) sprintf(" Of %s genes that pass the threshold, %s are drawn, taken in turn from each genome (most widely shared first) so that every genome is represented; genomes were clustered on all of them.", fmt_int(vf_cm$n_all), fmt_int(vf_cm$n_shown)) else ""),
+    n_obs = vf_cm$n_all, tool = tool_phrase("PanViTa"), thresholds = THRESHOLDS$prediction,
+    abbreviations = "VFDB, Virulence Factor Database", sample = NULL),
+  height_mm = cm_height(vf_cm), interactive = FALSE)
+```
+
+```{r}
+if (nrow(cr_all)) {
+  no_cr <- setdiff(samples, unique(cr_all$sample))
+  fig_block(fig_crispr_loci(cr_all, by = "sample"), "F38_cohort_crispr_loci",
+    "CRISPR-Cas loci and CRISPR arrays in each genome of the cohort.",
+    build_legend(sprintf("Each panel is one genome and each row one locus, drawn to scale: Cas genes as arrows pointing in the direction of transcription and coloured by functional module, and CRISPR arrays as green bars with one tick per repeat and the spacer count beneath. Arrays within %s kb of a Cas gene belong to that locus; the others are orphan arrays.%s",
+        format(OPT$coloc_window_bp / 1000),
+        if (length(no_cr)) sprintf(" No Cas gene or CRISPR array was detected in %s.", paste(no_cr, collapse = ", ")) else ""),
+      n_obs = dplyr::n_distinct(paste(cr_all$sample, cr_all$locus)),
+      tool = sprintf("%s and %s", tool_phrase("MacSyFinder"), tool_phrase("Bakta")),
+      abbreviations = "Cas, CRISPR-associated", sample = NULL),
+    height_mm = 20 + 15 * dplyr::n_distinct(paste(cr_all$sample, cr_all$locus)) +
+      8 * dplyr::n_distinct(cr_all$sample), tooltip = "text")
+}
+```
+
+## Tables
+
+```{r}
+show_table(prof, "cohort_profile", "One row per genome: assembly, quality and content",
+  digits_percent = c("gc_percent", "completeness_percent", "contamination_percent",
+                     "ani_percent"), page = 25)
+```
+
+```{r}
+if (nrow(amr_m)) show_table(tidyr::pivot_wider(amr_m, names_from = sample,
+  values_from = value, values_fill = 0), "cohort_amr_matrix",
+  "Resistance determinant presence matrix", page = 25)
+```
+
+```{r}
+if (nrow(cr_all)) show_table(dplyr::transmute(cr_all, sample, locus = sub(";.*$", "", locus_title), element,
+  name, module, contig, start, end, strand, spacers = n_spacers, model_or_array = detail),
+  "cohort_crispr_loci", "CRISPR-Cas loci and arrays of every genome", page = 25)
+```
+
+```{r}
+if (nrow(vf_m)) show_table(tidyr::pivot_wider(vf_m, names_from = sample,
+  values_from = value), "cohort_virulence_matrix",
+  "Virulence factor identity matrix", page = 25)
+```
+
+## Interpretation
+
+```{r}
+#| results: asis
+if (nrow(prof) > 1) {
+  conv <- dplyr::filter(prof, amr_genes >= stats::median(prof$amr_genes),
+                        virulence_factors >= stats::median(prof$virulence_factors),
+                        amr_in_mobile_context > 0)
+  cat(sprintf("Across %s genomes the resistance count ranges from %s to %s and the virulence factor count from %s to %s. %s %s",
+    fmt_int(nrow(prof)), fmt_int(min(prof$amr_genes)), fmt_int(max(prof$amr_genes)),
+    fmt_int(min(prof$virulence_factors)), fmt_int(max(prof$virulence_factors)),
+    sprintf("%s genome%s carr%s at least one resistance determinant in a mobile context.",
+      fmt_int(sum(prof$amr_in_mobile_context > 0)),
+      if (sum(prof$amr_in_mobile_context > 0) == 1) "" else "s",
+      if (sum(prof$amr_in_mobile_context > 0) == 1) "ies" else "y"),
+    if (nrow(conv)) sprintf("Above the median on both counts and with a mobile context: %s. These are the genomes to look at first.",
+      paste(conv$sample, collapse = ", ")) else
+      "No genome is above the median on both counts with a mobile context."))
+}
+```
+
+::: {.callout-warning}
+## Interpretation notes
+Counts are comparable across genomes only to the extent that the assemblies are. A
+fragmented or unpolished assembly loses genes at contig edges and gains spurious short
+ones, so read this page together with the assembly statistics in the same table. No
+statistical test is applied to any difference shown here.
+:::
+
+:::
+
+```{r}
+#| results: asis
+cat(cache_links("cohort_profile"))
+```

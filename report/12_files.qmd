@@ -1,0 +1,78 @@
+---
+title: "File manifest"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+man <- build_file_manifest()
+lk <- check_links(man)
+if (nrow(man)) write_cache("file_manifest", man)
+```
+
+Every file GAnGA produced for this genome is listed here with the tool that wrote it,
+what it contains and how to open it. Paths are relative to this report, so the links
+work wherever the output folder is moved, as long as the report stays inside it.
+
+```{r}
+#| results: asis
+cat(sprintf("The output folder holds %s entries from %s analysis steps, %s of them produced by tools registered in the report, totalling %s. Of %s links on this page, %s resolve and %s are broken.%s\n",
+  fmt_int(nrow(man)), fmt_int(dplyr::n_distinct(man$analysis_step)),
+  fmt_int(sum(man$tool != "not registered")), human_size(sum(man$size_bytes, na.rm = TRUE)),
+  fmt_int(lk$total_links), fmt_int(lk$resolved), fmt_int(lk$broken),
+  if (lk$broken > 0) sprintf(" Broken: %s.", lk$broken_files) else ""))
+```
+
+::: {.panel-tabset}
+
+## All files
+
+```{r}
+show_table(manifest_for_display(man), "file_manifest", "Every output file", page = 25)
+```
+
+## By analysis step
+
+```{r}
+show_table(man |> dplyr::group_by(step, analysis_step, tool) |>
+  dplyr::summarise(entries = dplyr::n(), size = human_size(sum(size_bytes, na.rm = TRUE)),
+    bytes = sum(size_bytes, na.rm = TRUE), .groups = "drop") |>
+  dplyr::arrange(step), "file_manifest_by_step", "Output by analysis step", page = 30)
+```
+
+## Large and binary files
+
+```{r}
+show_table(man |> dplyr::filter(grepl("download only", recommended_viewer) |
+    size_bytes > 50e6) |>
+  dplyr::select(analysis_step, file, format, size, recommended_viewer, relative_path),
+  "file_manifest_large", "Files to download rather than open in a browser")
+```
+
+## Files the report read
+
+```{r}
+reg <- gc_cfg$registry$keys
+rows <- dplyr::bind_rows(lapply(names(reg), function(k) {
+  tibble(key = k, tool = reg[[k]]$tool %||% NA_character_,
+    module = reg[[k]]$module %||% NA_character_,
+    description = reg[[k]]$description %||% NA_character_,
+    applies_to_this_mode = gc_cfg$mode %in% (reg[[k]]$modes %||% character()),
+    status = if (!gc_cfg$mode %in% (reg[[k]]$modes %||% character()))
+        "not used in this mode" else if (has(k)) "found" else why_missing(k),
+    path = if (has(k)) rel_to(gp(k), gc_cfg$report_dir) else NA_character_)
+}))
+show_table(rows, "registry_status",
+  "Registry: every file the report knows how to read, and whether it was found",
+  page = 30)
+```
+
+:::
+
+```{r}
+#| results: asis
+cat(sprintf("\n%s of the %s registry keys that apply to %s-read mode were found.\n",
+  fmt_int(sum(rows$applies_to_this_mode & rows$status == "found")),
+  fmt_int(sum(rows$applies_to_this_mode)), gc_cfg$mode))
+cat(cache_links("file_manifest"))
+```

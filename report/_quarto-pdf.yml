@@ -1,0 +1,44 @@
+# Render profile for the comprehensive PDF: quarto render --profile pdf
+# Typst ships with Quarto, so no LaTeX or TinyTeX installation is needed.
+project:
+  type: book
+  output-dir: _pdf
+
+book:
+  title: "GAnGA genome report"
+  author: "GAnGA"
+  date: today
+  chapters:
+    - index.qmd
+    - 01_reads.qmd
+    - 02_assembly.qmd
+    - 03_taxonomy.qmd
+    - 04_annotation.qmd
+    - 05_resistome_virulome.qmd
+    - 06_mobilome.qmd
+    - 07_secretion.qmd
+    - 08_bgc.qmd
+    - 09_integrated_genome_view.qmd
+    - 10_cohort.qmd
+    - 11_figures.qmd
+    - 12_files.qmd
+    - 13_methods.qmd
+
+format:
+  typst:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    papersize: a4
+    margin:
+      x: 2cm
+      y: 2cm
+    mainfont: Helvetica
+    fontsize: 9pt
+    # FontAwesome is not bundled with Typst; without it callout icons print as boxes.
+    callout-icon: false
+
+execute:
+  echo: false
+  warning: false
+  message: false

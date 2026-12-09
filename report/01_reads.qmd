@@ -1,0 +1,175 @@
+---
+title: "Reads and input quality"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+base_pos <- function(x) suppressWarnings(as.numeric(sub("-.*", "", as.character(x))))
+fq_mod <- function(key, module, stage, read) {
+  d <- parse_fastqc(key, module)
+  if (!is.data.frame(d) || !nrow(d)) return(NULL)
+  d <- dplyr::mutate(tibble::as_tibble(d), dplyr::across(dplyr::everything(), as.character))
+  dplyr::mutate(d, stage = stage, read = read)
+}
+mods <- function(m) dplyr::bind_rows(
+  fq_mod("fastqc_pretrim_r1_zip", m, "raw", "R1"), fq_mod("fastqc_pretrim_r2_zip", m, "raw", "R2"),
+  fq_mod("fastqc_posttrim_r1_zip", m, "trimmed", "R1"), fq_mod("fastqc_posttrim_r2_zip", m, "trimmed", "R2"))
+# FastQC pre-trim files are named after the raw reads, so take them in order.
+pre <- gp_all("fastqc_pretrim_zip")
+if (length(pre) >= 1 && !has("fastqc_pretrim_r1_zip")) {
+  assign("fq_mod", function(key, module, stage, read) {
+    f <- if (key == "fastqc_pretrim_r1_zip") pre[1] else if (key == "fastqc_pretrim_r2_zip")
+      (if (length(pre) > 1) pre[2] else NA) else gp(key)
+    if (is.na(f) || !file.exists(f)) return(NULL)
+    d <- try(fastqcr::qc_read(f, modules = module, verbose = FALSE)[[1]], silent = TRUE)
+    if (inherits(d, "try-error") || !nrow(d)) return(NULL)
+    dplyr::mutate(tibble::as_tibble(d), dplyr::across(dplyr::everything(), as.character),
+                  stage = stage, read = read)
+  }, envir = globalenv())
+}
+qual <- mods("Per base sequence quality")
+if (nrow(qual)) qual <- dplyr::transmute(qual, position = base_pos(Base),
+  median_quality = as.numeric(Median), stage, read)
+gc_d <- mods("Per sequence GC content"); len_d <- mods("Sequence Length Distribution")
+ad_d <- mods("Adapter Content")
+max_ad <- function(d) { cols <- setdiff(names(d), c("Position", "stage", "read"))
+  if (!length(cols)) return(rep(NA_real_, nrow(d)))
+  apply(matrix(vapply(d[cols], as.numeric, numeric(nrow(d))), nrow = nrow(d)), 1, max, na.rm = TRUE) }
+profiles <- dplyr::bind_rows(
+  if (nrow(gc_d)) dplyr::transmute(gc_d, panel = "Per sequence GC content (% GC)",
+    x = as.numeric(`GC Content`), y = as.numeric(Count), stage, read),
+  if (nrow(len_d)) dplyr::transmute(len_d, panel = "Sequence length distribution (bp)",
+    x = base_pos(Length), y = as.numeric(Count), stage, read),
+  if (nrow(ad_d)) dplyr::transmute(ad_d, panel = "Adapter content (% of reads)",
+    x = base_pos(Position), y = max_ad(ad_d), stage, read))
+seqkit <- parse_seqkit_stats(); readlen <- parse_seqkit_readlen()
+trim <- if (has_short_reads) parse_trimmomatic_log() else parse_chopper_log()
+chop <- if (is_hybrid) parse_chopper_log() else trim
+q <- parse_quast("quast_post_polish_transposed_tsv", "post-polish")
+if (!nrow(q)) q <- parse_quast("quast_post_polish_tsv", "post-polish")
+glen <- quast_value(q, "Total length")
+depth <- if (nrow(seqkit) && !is.na(glen) && glen > 0) sum(seqkit$sum_len) / glen else NA_real_
+retention <- dplyr::bind_rows(
+  if (nrow(trim)) tibble(stage = trim$metric, value = trim$reads, quantity = "reads"),
+  if (is_hybrid && nrow(chop)) tibble(stage = paste("long:", chop$metric), value = chop$reads, quantity = "reads"),
+  if (nrow(seqkit)) tibble(stage = paste("retained:", seqkit$stage), value = seqkit$sum_len, quantity = "bases"))
+write_cache("read_stats", seqkit)
+```
+
+Read quality determines what the assembler can reconstruct. This page shows the reads
+before and after processing, and the depth of coverage they provide over the final
+assembly.
+
+::: {.panel-tabset}
+
+## Figures
+
+```{r}
+if (has_short_reads && nrow(qual)) fig_block(fig_per_base_quality(qual), "F01_per_base_quality",
+  "Per-base sequence quality before and after trimming.",
+  build_legend("Median Phred quality score at each position of the Illumina reads, before and after adapter and quality trimming, shown separately for the forward and reverse reads.",
+    n_obs = nrow(qual), tool = tool_phrase("FastQC"),
+    thresholds = "Shaded bands mark the quality bands FastQC uses: good above Phred 28 and acceptable between 20 and 28.",
+    abbreviations = "R1, forward read; R2, reverse read; Phred, minus ten times the base-ten logarithm of the base-call error probability",
+    statistic = "median across all reads at each position",
+    source_files = basename(na.omit(c(gp("fastqc_pretrim_r1_zip"), gp("fastqc_posttrim_r1_zip"))))),
+  height_mm = 90) else missing_callout("fastqc_pretrim_zip", "per-base sequence quality")
+```
+
+```{r}
+if (has_short_reads && nrow(profiles)) fig_block(fig_read_profiles(profiles), "F02_read_profiles",
+  "GC content, read length and adapter content before and after trimming.",
+  build_legend("Per-sequence GC content, read length distribution and adapter content of the Illumina reads before and after trimming.",
+    panels = "Adapter content is the highest value across all adapter types that FastQC reports at each position.",
+    n_obs = nrow(profiles), tool = tool_phrase("FastQC"),
+    abbreviations = "R1, forward read; R2, reverse read"),
+  height_mm = 120) else if (has_short_reads) missing_callout("fastqc_posttrim_r1_zip", "the read profile panels")
+```
+
+```{r}
+if (nrow(retention)) fig_block(fig_read_retention(retention), "F03_read_retention",
+  "Read and base retention after trimming or filtering.",
+  build_legend(sprintf("Number of reads at each stage of %s, and the number of bases in the processed read files.",
+      if (has_short_reads) "Trimmomatic trimming" else "Chopper filtering"),
+    tool = sprintf("%s and %s", if (has_short_reads) "Trimmomatic" else "Chopper", tool_phrase("seqkit")),
+    extra = if (!any(grepl("raw", retention$stage))) "Base counts are shown for the processed files only, because the raw read files lie outside the output folder." else NULL,
+    statistic = "counts read from the trimming log and from seqkit stats"),
+  height_mm = 80) else missing_callout(if (has_short_reads) "trimmed_r1_paired" else "chopper_fastq", "read retention")
+```
+
+```{r}
+if (has_long_reads && nrow(readlen)) {
+  l <- sort(readlen$length, decreasing = TRUE)
+  n50 <- l[which(cumsum(l) >= sum(l) / 2)[1]]
+  d4 <- dplyr::bind_rows(
+    tibble(panel = "Read length (bp, log10 scale)", value = log10(readlen$length)),
+    tibble(panel = "Mean read quality (Phred)", value = readlen$quality))
+  fig_block(fig_long_reads(d4, log10(n50)), "F04_long_read_distributions",
+    "Long-read length and quality distributions after filtering.",
+    build_legend(sprintf("Length on a log10 scale and mean Phred quality of the long reads retained by Chopper. The dashed line marks the read N50 of %s bp.", format(n50, big.mark = ",")),
+      n_obs = nrow(readlen), tool = tool_phrase("seqkit"),
+      abbreviations = "N50, the length such that reads of that length or longer contain half of all sequenced bases"),
+    height_mm = 110)
+} else if (has_long_reads) missing_callout("seqkit_readlen_tsv", "long-read length and quality distributions")
+```
+
+## Tables
+
+```{r}
+show_table(seqkit, "reads_seqkit_stats", "Read statistics of the processed read files (seqkit stats -a -T)")
+```
+
+```{r}
+show_table(trim, "reads_retention", sprintf("Read retention reported by %s",
+  if (has_short_reads) "Trimmomatic" else "Chopper"), digits_percent = "percent")
+```
+
+```{r}
+if (has_short_reads) show_table(dplyr::bind_rows(
+  dplyr::mutate(parse_fastqc_summary("fastqc_posttrim_r1_zip"), stage = "trimmed R1"),
+  dplyr::mutate(parse_fastqc_summary("fastqc_posttrim_r2_zip"), stage = "trimmed R2")),
+  "reads_fastqc_modules", "FastQC module status after trimming")
+```
+
+## Interpretation
+
+```{r}
+#| results: asis
+msg <- c()
+if (nrow(trim)) { kept <- trim$percent[grepl("both surviving|kept", trim$metric, ignore.case = TRUE)]
+  if (length(kept)) msg <- c(msg, sprintf("%s of the input reads were retained after %s.",
+    fmt_pct(kept[1]), if (has_short_reads) "paired-end trimming" else "length and quality filtering")) }
+if (nrow(seqkit)) msg <- c(msg, sprintf("The processed read files contain %s bases in %s reads.",
+  fmt_int(sum(seqkit$sum_len)), fmt_int(sum(seqkit$num_seqs))))
+if (!is.na(depth)) {
+  lim <- if (has_short_reads) 30 else 20
+  msg <- c(msg, sprintf("Estimated depth over the %s bp assembly is %.1fx, which is %s the %dx guide used here for %s data.",
+    fmt_int(glen), depth, if (depth >= lim) "above" else "below", lim,
+    if (has_short_reads) "short-read" else "long-read"))
+}
+if (!length(msg)) msg <- "No read-level metrics were available for this sample."
+cat(paste(msg, collapse = " "))
+```
+
+::: {.callout-note}
+## Interpretation notes
+Estimated depth is total retained bases divided by the final assembly length, so it is an
+average over the whole genome and hides local variation. Read quality describes the input
+to assembly only; good reads do not guarantee a correct assembly.
+:::
+
+## Files
+
+```{r}
+#| results: asis
+cat(paste(c(file_line("fastqc_pretrim_dir", "FastQC report on the raw reads"),
+  file_line("fastqc_posttrim_dir", "FastQC report on the trimmed reads"),
+  file_line("trimmed_r1_paired", "Trimmed forward reads"),
+  file_line("trimmed_r2_paired", "Trimmed reverse reads"),
+  file_line("chopper_fastq", "Filtered long reads"),
+  file_line("seqkit_stats_tsv", "Read statistics"),
+  file_line("seqkit_readlen_tsv", "Per-read length and quality")), collapse = "\n"))
+```
+
+:::

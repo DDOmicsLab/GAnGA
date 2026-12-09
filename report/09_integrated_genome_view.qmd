@@ -1,0 +1,389 @@
+---
+title: "Integrated genome view"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+bak  <- parse_bakta_features()
+feat <- build_feature_table(bakta = bak)
+atlas <- build_contig_atlas(features = feat, bakta = bak)
+ctx  <- amr_mge_context(features = feat, atlas = atlas, bakta = bak)
+pc   <- prophage_cargo(features = feat, bakta = bak, atlas = atlas)
+cargo_classes <- c("AMR gene", "Virulence factor", "Mobile element",
+                   "CRISPR-Cas gene", "Secretion system gene", "BGC region")
+write_cache("features", feat); write_cache("contig_atlas", atlas)
+write_cache("amr_mge_context", ctx); write_cache("prophage_cargo", pc$per_prophage)
+write_cache("prophage_enrichment", pc$enrichment)
+```
+
+Every page before this one reports one tool. This page places all of their hits on the
+coordinate system of the polished assembly, so that a resistance gene, the insertion
+sequence beside it and the contig they both sit on can be read together. Coordinates
+come either directly from the tool or, for PanViTa and MacSyFinder, from the Bakta
+locus tag that the annotation resolves to a position.
+
+::: {.callout-note collapse="true"}
+## How the features were placed
+```{r}
+#| results: asis
+src <- dplyr::count(feat, tool, feature_class, name = "features")
+cat(sprintf("%s features were placed from %s tools: %s.\n\n", fmt_int(nrow(feat)),
+  dplyr::n_distinct(feat$tool),
+  paste(sprintf("%s (%s)", src$tool, fmt_int(src$features)), collapse = ", ")))
+cat("RGI, Phigaro, mobileOG-db, antiSMASH and Barrnap report contig coordinates directly. PanViTa and MacSyFinder report Bakta locus tags, which the Bakta feature table resolves to coordinates; a hit whose locus tag is absent from the annotation is dropped and counted below.\n")
+```
+:::
+
+## Contig atlas and replicon triage
+
+::: {.panel-tabset}
+
+### Figures
+
+```{r}
+has_depth <- "coverage" %in% names(atlas) && any(is.finite(atlas$coverage))
+fig_block(fig_contig_landscape(atlas), "F27_contig_landscape",
+  sprintf("Contig length against %s, with the replicon triage.",
+          if (has_depth) "read depth" else "GC content"),
+  build_legend(sprintf("Each point is one contig of the polished assembly, placed by length and %s and sized by the number of resistance and virulence genes it carries.",
+      if (has_depth) "mean read depth" else "GC content"),
+    panels = if (has_depth) NULL else
+      "No per-contig read depth survived polishing in this run, so GC content is shown instead and depth does not contribute to the triage.",
+    n_obs = nrow(atlas), tool = sprintf("%s and %s", tool_phrase("QUAST"), tool_phrase("mobileOG-db")),
+    thresholds = THRESHOLDS$plasmid), height_mm = 70,
+  tooltip = c("text", "x", "y", "size"))
+```
+
+```{r}
+loaded <- sum(rowSums(atlas[intersect(cargo_classes, names(atlas))]) > 0)
+if (loaded > 0) {
+  shown <- min(loaded, MAX_CARGO_CONTIGS)
+  fig_block(fig_contig_cargo(atlas), "F28_contig_cargo",
+    "What each contig carries.",
+    build_legend("Number of features of each class on every contig that carries at least one; contigs are ordered by length.",
+      panels = if (loaded > shown) sprintf("Of the %s contigs carrying at least one feature, the %s with the most are drawn; the full counts are in the contig atlas table.",
+        fmt_int(loaded), fmt_int(shown)) else NULL,
+      n_obs = nrow(feat), tool = "the tools named in the methods section",
+      thresholds = THRESHOLDS$prediction),
+    height_mm = 10 + 5 * shown)
+}
+```
+
+### Tables
+
+```{r}
+show_table(atlas, "integrated_contig_atlas",
+  "Contig atlas: size, depth, circularity, cargo and replicon triage",
+  digits_percent = c("gc_percent", "coverage"))
+```
+
+### Interpretation
+
+```{r}
+#| results: asis
+n_pl <- sum(atlas$replicon_class == "plasmid-like")
+n_chr <- sum(atlas$replicon_class == "chromosome-like")
+cat(sprintf("The assembly has %s contigs. %s %s %s",
+  fmt_int(nrow(atlas)),
+  if (n_chr) sprintf("%s contig%s look%s chromosomal.", fmt_int(n_chr),
+    if (n_chr == 1) "" else "s", if (n_chr == 1) "s" else "") else
+    "No contig is long enough to be called chromosomal on its own.",
+  if (n_pl) sprintf("%s contig%s carr%s plasmid-associated evidence and %s described as plasmid-like.",
+    fmt_int(n_pl), if (n_pl == 1) "" else "s", if (n_pl == 1) "ies" else "y",
+    if (n_pl == 1) "is" else "are") else
+    "No contig carries plasmid-associated evidence.",
+  sprintf("The remaining %s contig%s could not be assigned.",
+    fmt_int(sum(atlas$replicon_class == "undetermined")),
+    if (sum(atlas$replicon_class == "undetermined") == 1) "" else "s")))
+```
+
+::: {.callout-warning}
+## Interpretation notes
+The triage combines contig length, read depth relative to the assembly median,
+circularity reported by the assembler and plasmid-associated mobileOG-db hits. None of
+these is decisive, so contigs are labelled plasmid-like, never plasmid. A dedicated
+plasmid-reconstruction tool is needed to make the call.
+:::
+
+:::
+
+## Interactive feature track {#sec-track}
+
+```{r}
+#| output: false
+if (IS_HTML && exists("ojs_define")) {
+  track <- feat |>
+    dplyr::transmute(contig, start, end, feature_class, name = short_label(name, 40),
+                     detail = short_label(detail, 60),
+                     score = ifelse(is.na(score), -1, round(score, 1)), tool)
+  lens <- dplyr::transmute(atlas, contig, length, replicon_class)
+  pal <- tibble(feature_class = names(FEATURE_COLOURS),
+                colour = unname(unlist(FEATURE_COLOURS)))
+  amr_pts <- ctx |>
+    dplyr::transmute(gene = short_label(gene, 40), contig, start,
+      drug_class = short_label(drug_class, 50),
+      distance_kb = ifelse(is.na(distance_to_mge_bp), -1, distance_to_mge_bp / 1000),
+      inside_prophage = !is.na(inside_prophage),
+      plasmid_like = !is.na(replicon_class) & replicon_class == "plasmid-like",
+      nearest_mge = ifelse(is.na(nearest_mge), "none on this contig", nearest_mge))
+  ojs_define(trackData = track, contigData = lens, paletteData = pal, amrData = amr_pts,
+             defaultWindowKb = OPT$coloc_window_bp / 1000)
+}
+```
+
+::: {.content-visible when-format="html"}
+
+The controls below redraw the track in the browser. Nothing is recomputed on the
+server, so the static figures and the exported files further down stay fixed at the
+defaults recorded in their legends.
+
+```{ojs}
+//| echo: false
+tracks = transpose(trackData)
+contigs = transpose(contigData).sort((a, b) => b.length - a.length)
+palette = transpose(paletteData)
+colourFor = new Map(palette.map(d => [d.feature_class, d.colour]))
+allClasses = Array.from(new Set(tracks.map(d => d.feature_class))).sort()
+```
+
+```{ojs}
+//| echo: false
+viewof pickedContigs = Inputs.checkbox(
+  contigs.map(d => d.contig),
+  {label: "Contigs", value: contigs.slice(0, Math.min(6, contigs.length)).map(d => d.contig)})
+viewof pickedClasses = Inputs.checkbox(allClasses,
+  {label: "Feature classes", value: allClasses})
+viewof minIdentity = Inputs.range([0, 100],
+  {label: "Minimum identity (%), where the tool reports one", step: 1, value: 0})
+```
+
+```{ojs}
+//| echo: false
+shown = tracks.filter(d => pickedContigs.includes(d.contig)
+  && pickedClasses.includes(d.feature_class)
+  && (d.score < 0 || d.score >= minIdentity))
+shownContigs = contigs.filter(d => pickedContigs.includes(d.contig))
+```
+
+```{ojs}
+//| echo: false
+Plot.plot({
+  width: 1000,
+  height: Math.max(160, 34 * shownContigs.length + 80),
+  marginLeft: 150,
+  marginBottom: 45,
+  x: {label: "Position on contig (bp)", grid: true, tickFormat: "s"},
+  y: {label: null, domain: shownContigs.map(d => d.contig)},
+  color: {legend: true, domain: Array.from(colourFor.keys()),
+          range: Array.from(colourFor.values())},
+  marks: [
+    Plot.ruleY(shownContigs, {y: "contig", x1: 0, x2: "length",
+                              stroke: "#d9d9d9", strokeWidth: 9}),
+    Plot.ruleX(shown, {y: "contig", x1: "start", x2: "end", stroke: "feature_class",
+      strokeWidth: 11,
+      title: d => `${d.name}\n${d.feature_class}\n${d.contig}:${d.start}-${d.end}\n${d.detail}\n${d.tool}`})
+  ]
+})
+```
+
+```{ojs}
+//| echo: false
+md`Showing **${shown.length.toLocaleString()}** of ${tracks.length.toLocaleString()} placed features on ${shownContigs.length} of ${contigs.length} contigs.`
+```
+
+:::
+
+```{r}
+#| output: asis
+lens <- dplyr::transmute(atlas, contig, length)
+keep <- utils::head(lens$contig[order(-lens$length)], 6)
+tr <- dplyr::filter(feat, contig %in% keep) |>
+  dplyr::mutate(label = sprintf("%s (%s)", short_label(name, 40), feature_class))
+if (nrow(tr)) fig_block(fig_genome_track(tr, dplyr::filter(lens, contig %in% keep)),
+  "F29_genome_track", "All placed features on the longest contigs.",
+  build_legend("Every feature placed on the coordinate system of the polished assembly, drawn on the six longest contigs. In the HTML report the same data can be redrawn for any contig and any set of feature classes.",
+    n_obs = nrow(tr), tool = "the tools named in the methods section",
+    thresholds = THRESHOLDS$prediction),
+  height_mm = max(60, 14 * length(keep)), tooltip = "text")
+```
+
+## Resistance genes in their mobile context
+
+::: {.panel-tabset}
+
+### Figures
+
+```{r}
+if (nrow(ctx)) fig_block(fig_amr_context(ctx), "F30_amr_mobile_context",
+  "Distance from each resistance determinant to the nearest mobile element.",
+  build_legend(sprintf("Each point is one resistance determinant, placed by the distance from it to the nearest mobileOG-db hit on the same contig, and coloured by the strongest mobility signal in its neighbourhood. The dashed line is the %s kb co-localisation window used for the counts.",
+      format(OPT$coloc_window_bp / 1000)),
+    n_obs = nrow(ctx), tool = sprintf("%s, %s, %s and %s", tool_phrase("RGI"),
+      tool_phrase("mobileOG-db"), tool_phrase("Phigaro"), tool_phrase("Bakta")),
+    thresholds = paste(THRESHOLDS$coloc, THRESHOLDS$rgi),
+    abbreviations = "MGE, mobile genetic element"),
+  height_mm = max(60, 10 + 4.5 * nrow(ctx)), tooltip = c("text", "x")) else
+  missing_callout("rgi_txt", "the mobile context of resistance determinants")
+```
+
+::: {.content-visible when-format="html"}
+
+```{ojs}
+//| echo: false
+viewof windowKb = Inputs.range([0, 100],
+  {label: "Co-localisation window (kb)", step: 1, value: defaultWindowKb})
+```
+
+```{ojs}
+//| echo: false
+amr = transpose(amrData).map(d => ({...d,
+  context: d.inside_prophage ? "Inside a prophage"
+    : d.plasmid_like ? "On a plasmid-like contig"
+    : (d.distance_kb >= 0 && d.distance_kb <= windowKb) ? "Near a mobile element"
+    : "No mobility signal"}))
+contextColours = new Map([
+  ["Inside a prophage", colourFor.get("Prophage")],
+  ["On a plasmid-like contig", "#CC79A7"],
+  ["Near a mobile element", colourFor.get("Mobile element")],
+  ["No mobility signal", "#999999"]])
+```
+
+```{ojs}
+//| echo: false
+amr.length === 0 ? md`No resistance determinant was detected, so there is nothing to place.`
+ : Plot.plot({
+  width: 1000,
+  height: Math.max(180, 16 * amr.length + 70),
+  marginLeft: 260,
+  x: {label: "Distance to the nearest mobileOG-db hit (kb)", grid: true},
+  y: {label: null, domain: amr.slice().sort((a, b) => a.distance_kb - b.distance_kb).map(d => d.gene)},
+  color: {legend: true, domain: Array.from(contextColours.keys()),
+          range: Array.from(contextColours.values())},
+  marks: [
+    Plot.ruleX([windowKb], {stroke: "#555555", strokeDasharray: "4 3"}),
+    Plot.dot(amr.filter(d => d.distance_kb >= 0),
+      {x: "distance_kb", y: "gene", fill: "context", r: 4,
+       title: d => `${d.gene}\n${d.drug_class}\n${d.contig}\nnearest: ${d.nearest_mge}`})
+  ]
+})
+```
+
+```{ojs}
+//| echo: false
+md`At a **${windowKb} kb** window, **${amr.filter(d => d.context !== "No mobility signal").length}**
+of ${amr.length} resistance determinants have a mobility signal
+(${amr.filter(d => d.context === "Inside a prophage").length} inside a prophage,
+${amr.filter(d => d.context === "On a plasmid-like contig").length} on a plasmid-like contig,
+${amr.filter(d => d.context === "Near a mobile element").length} near a mobile element).
+Changing the window changes this figure only; the exported files keep the default of
+${defaultWindowKb} kb.`
+```
+
+:::
+
+### Tables
+
+```{r}
+show_table(ctx, "integrated_amr_context",
+  "Resistance determinants with their mobility context")
+```
+
+### Interpretation
+
+```{r}
+#| results: asis
+if (nrow(ctx)) {
+  mob <- sum(ctx$mobilisation_context != "no mobility signal detected")
+  cat(sprintf("Of %s resistance determinants, %s (%s) have at least one mobility signal within %s bp: %s inside a predicted prophage, %s on a plasmid-like contig and %s with a mobile element or a mobility-associated gene nearby. %s",
+    fmt_int(nrow(ctx)), fmt_int(mob), fmt_pct(100 * mob / nrow(ctx)),
+    fmt_int(OPT$coloc_window_bp), fmt_int(sum(!is.na(ctx$inside_prophage))),
+    fmt_int(sum(ctx$replicon_class == "plasmid-like", na.rm = TRUE)),
+    fmt_int(sum(!is.na(ctx$distance_to_mge_bp) & ctx$distance_to_mge_bp <= OPT$coloc_window_bp)),
+    if (mob > 0) "Co-localisation of this kind is what the literature describes for the insertion-sequence-flanked resistance loci that move between lineages, and it is the reason these determinants are worth watching; it is not evidence that transfer has happened."
+      else "No determinant sits in a mobile context at this window, which is consistent with chromosomally fixed resistance."))
+} else cat("No resistance determinant passed the RGI cut-off, so there is no mobile context to report.")
+```
+
+:::
+
+## Prophage cargo
+
+::: {.panel-tabset}
+
+### Figures
+
+```{r}
+if (nrow(pc$per_prophage)) fig_block(fig_prophage_cargo(pc$per_prophage, cargo_classes),
+  "F31_prophage_cargo", "What each predicted prophage carries.",
+  build_legend("Number of genes of each class whose coordinates fall entirely inside a predicted prophage region.",
+    n_obs = nrow(pc$cargo), tool = sprintf("%s with %s", tool_phrase("Phigaro"),
+      tool_phrase("Bakta")), thresholds = THRESHOLDS$prediction),
+  height_mm = max(50, 12 + 9 * nrow(pc$per_prophage)))
+```
+
+```{r}
+if (nrow(pc$per_prophage)) fig_block(fig_prophage_enrichment(pc$enrichment),
+  "F32_prophage_enrichment", "Cargo density inside prophages against the rest of the genome.",
+  build_legend(sprintf("Features per 100 kb inside the %s bp predicted to be prophage, against the remaining %s bp of the assembly.",
+      fmt_int(pc$prophage_bp), fmt_int(pc$genome_bp - pc$prophage_bp)),
+    tool = sprintf("%s with %s", tool_phrase("Phigaro"), tool_phrase("Bakta")),
+    statistic = "ratio of the two densities, reported as fold enrichment in the table",
+    thresholds = "No significance test is applied: with a handful of prophages the comparison is descriptive."),
+  height_mm = 70)
+```
+
+### Tables
+
+```{r}
+show_table(pc$per_prophage, "integrated_prophage_cargo",
+  "Predicted prophages and their cargo")
+show_table(pc$enrichment, "integrated_prophage_enrichment",
+  "Cargo density inside prophages against the rest of the genome",
+  digits_percent = c("per_100kb_inside", "per_100kb_elsewhere", "fold_enrichment"))
+show_table(pc$cargo, "integrated_prophage_cargo_genes",
+  "Individual genes inside predicted prophages")
+```
+
+### Interpretation
+
+```{r}
+#| results: asis
+if (nrow(pc$per_prophage)) {
+  e <- dplyr::filter(pc$enrichment, inside_prophages > 0)
+  cat(sprintf("%s predicted prophage%s cover %s bp, %s of the assembly, and contain %s cargo genes. %s",
+    fmt_int(nrow(pc$per_prophage)), if (nrow(pc$per_prophage) == 1) "" else "s",
+    fmt_int(pc$prophage_bp), fmt_pct(100 * pc$prophage_bp / pc$genome_bp),
+    fmt_int(nrow(pc$cargo)),
+    if (nrow(e)) paste0("Enriched classes, in features per 100 kb inside against outside: ",
+      paste(sprintf("%s %sx", e$feature_class, fmt_num(e$fold_enrichment, 1)), collapse = ", "),
+      ". Prophages are a recognised route by which virulence and resistance genes move between isolates, so cargo in these regions is worth checking against the prophage boundaries in the Phigaro output.")
+      else "No cargo gene of the classes examined falls inside a predicted prophage.")) 
+} else cat("No prophage was predicted, so there is no cargo to report.")
+```
+
+:::
+
+## GC content and skew
+
+```{r}
+#| output: asis
+seqs <- read_fasta_seqs("polished_fasta")
+big <- if (length(seqs)) names(seqs)[which.max(nchar(seqs))] else NULL
+if (!is.null(big)) {
+  gw <- gc_windows(seqs[[big]])
+  if (nrow(gw)) fig_block(fig_gc_skew(gw, big), "F33_gc_skew",
+    "GC content and cumulative GC skew along the longest contig.",
+    build_legend(sprintf("GC content and cumulative GC skew in %s bp windows along %s, the longest contig.",
+        fmt_int(OPT$gc_window_bp), big),
+      tool = "base composition computed from the polished assembly",
+      extra = "On a closed bacterial chromosome the minimum and maximum of the cumulative skew approximate the replication origin and terminus. On a draft assembly the curve is broken by contig boundaries and the interpretation does not hold; the plot is shown descriptively. Sharp local departures in GC content can mark horizontally acquired segments, but composition alone does not identify a genomic island and no island call is made here.",
+      n_obs = nrow(gw)), height_mm = 85, interactive = FALSE)
+}
+```
+
+```{r}
+#| results: asis
+cat(cache_links(c("features", "contig_atlas", "amr_mge_context", "prophage_cargo",
+                  "prophage_enrichment")))
+```

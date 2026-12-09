@@ -113,8 +113,9 @@ if config["workflow"] == "short":
             "{sample}/18_genovi/rule.done"
         ],
         "report": [
-            "{sample}/20_report/{sample}_absolute_paths.txt",
-            "{sample}/20_report/{sample}_report.html"
+            "{sample}/20_report/report_config.yaml",
+            "{sample}/20_report/{sample}_report.html",
+            "{sample}/20_report/{sample}_report.pdf",
         ]
         # ...
     }
@@ -246,8 +247,9 @@ elif config["workflow"] == "long":
             "{sample}/17_genovi/rule.done"
         ],
         "report": [
-            "{sample}/18_report/{sample}_absolute_paths.txt",
-            "{sample}/18_report/{sample}_report.html"
+            "{sample}/18_report/report_config.yaml",
+            "{sample}/18_report/{sample}_report.html",
+            "{sample}/18_report/{sample}_report.pdf",
         ]
         # ...
     }
@@ -380,8 +382,9 @@ elif config["workflow"] == "hybrid":
             "{sample}/17_genovi/rule.done"
         ],
         "report": [
-            "{sample}/19_report/{sample}_absolute_paths.txt",
-            "{sample}/19_report/{sample}_report.html"
+            "{sample}/19_report/report_config.yaml",
+            "{sample}/19_report/{sample}_report.html",
+            "{sample}/19_report/{sample}_report.pdf",
         ]
         # ...
     }
@@ -442,6 +445,8 @@ else:
     )
 
 include: "rules/checkpoints.smk"
+# One set of report rules for every workflow (per-genome and cohort reports).
+include: "rules/report.smk"
 
 #-----------------------------------------------------------------------------------------------------------
 unknown = enabled - MODULE_TARGETS.keys()
@@ -458,6 +463,13 @@ targets = [
     for path in MODULE_TARGETS[module]
     for sample in samples
 ]
+
+# The cohort report covers every genome of the run, so it is a run-level target.
+if "report" in enabled:
+    targets += [
+        os.path.join(data_dir, "GAnGA_report/GAnGA_cohort_report.html"),
+        os.path.join(data_dir, "GAnGA_report/GAnGA_cohort_report.pdf"),
+    ]
 
 rule all:
     input: targets

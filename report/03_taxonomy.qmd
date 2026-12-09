@@ -1,0 +1,84 @@
+---
+title: "Taxonomy and genomic relatedness"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+tc <- taxonomy_concordance(sample_name)
+ani <- dplyr::bind_rows(parse_fastani("fastani_post_assembly_txt", "post-assembly"),
+                        parse_fastani("fastani_post_polish_txt", "post-polish"))
+aai <- parse_ezaai(); pocp <- parse_pocp(); ml <- parse_mlst(); rrna <- parse_barrnap()
+write_cache("taxonomy", tc)
+```
+
+Relatedness is measured against the single reference genome supplied in the
+configuration, so every value on this page is relative to that choice.
+
+::: {.panel-tabset}
+
+## Figures
+
+```{r}
+if (any(!is.na(c(tc$ani_percent, tc$aai_percent, tc$pocp_percent))))
+  fig_block(fig_relatedness(tc), "F09_relatedness",
+    "Taxonomic relatedness of the genome to the supplied reference.",
+    build_legend("Average nucleotide identity, average amino-acid identity and percentage of conserved proteins between the polished genome and the reference.",
+      tool = sprintf("%s, %s and the POCP script bundled with GAnGA", tool_phrase("FastANI"), tool_phrase("EzAAI")),
+      thresholds = paste(THRESHOLDS$ani, THRESHOLDS$pocp, THRESHOLDS$aai),
+      abbreviations = "ANI, average nucleotide identity; AAI, average amino-acid identity; POCP, percentage of conserved proteins",
+      extra = sprintf("Reference used by FastANI: %s.", tc$reference %||% "not recorded")),
+    height_mm = 70) else missing_callout("fastani_post_polish_txt", "taxonomic relatedness")
+```
+
+## Tables
+
+```{r}
+show_table(ani, "taxonomy_fastani", "FastANI before and after polishing",
+           digits_percent = c("ani", "aligned_fraction"))
+show_table(aai, "taxonomy_ezaai", "EzAAI average amino-acid identity",
+           digits_percent = c("aai", "proteome_cov"))
+```
+
+```{r}
+show_table(pocp, "taxonomy_pocp", "Percentage of conserved proteins", digits_percent = "pocp")
+show_table(ml, "taxonomy_mlst", "mlst scheme, sequence type and alleles")
+```
+
+```{r}
+show_table(dplyr::select(rrna, gene, contig, start, end, strand, length),
+           "taxonomy_rrna", "Ribosomal RNA genes predicted by Barrnap")
+show_table(dplyr::select(dplyr::filter(rrna, grepl("^16S", gene)),
+  gene, contig, start, end, strand, length, sequence), "taxonomy_16S", "16S rRNA gene sequences")
+```
+
+## Interpretation
+
+```{r}
+#| results: asis
+cat(sprintf("ANI to the reference is %s over %s of fragments, AAI is %s and POCP is %s. %s",
+  fmt_pct(tc$ani_percent), fmt_pct(tc$ani_aligned_fraction), fmt_pct(tc$aai_percent),
+  fmt_pct(tc$pocp_percent), tc$notes))
+```
+
+::: {.callout-warning}
+## Interpretation notes
+ANI is computed against one user-supplied reference, so a low value can mean either a
+different species or an inappropriate reference. An alignment fraction below 60 per cent
+weakens the estimate. AAI has no universal genus cut-off and is read together with ANI
+and POCP. CheckM2 does not search for SSU rRNA genes, so the 16S evidence here comes
+from Barrnap.
+:::
+
+## Files
+
+```{r}
+#| results: asis
+cat(paste(c(file_line("fastani_post_assembly_txt", "FastANI, draft assembly"),
+  file_line("fastani_post_polish_txt", "FastANI, polished genome"),
+  file_line("ezaai_tsv", "EzAAI result"), file_line("pocp_matrix_tsv", "POCP matrix"),
+  file_line("mlst_csv", "mlst result"), file_line("barrnap_fasta", "rRNA sequences")),
+  collapse = "\n"))
+```
+
+:::

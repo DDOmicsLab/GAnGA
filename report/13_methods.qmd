@@ -1,0 +1,124 @@
+---
+title: "Methods and reproducibility"
+---
+
+```{r}
+#| include: false
+source("R/setup_entry.R")
+sw <- SOFTWARE
+notes <- PARSE_NOTES$items
+```
+
+## Methods paragraph
+
+The paragraph below is generated from the versions recorded in this run's own outputs.
+Check it against the configuration before submitting it: parameters that GAnGA does not
+write into its outputs, such as trimming thresholds, are not included.
+
+```{r}
+#| results: asis
+cat("> ", methods_paragraph(), "\n", sep = "")
+```
+
+## Software and databases
+
+```{r}
+show_table(sw, "software_versions", "Software and database versions used in this run",
+  page = 30)
+```
+
+```{r}
+#| results: asis
+n_known <- sum(!is.na(sw$version))
+cat(sprintf("\n%s of %s tools report a version in their own output or in the versions file written by the workflow. A tool with no version recorded ran, but did not record which build; nothing is inferred for it.\n",
+  fmt_int(n_known), fmt_int(nrow(sw))))
+if (!has("software_versions_tsv"))
+  cat("\nThis run predates the `software_versions` rule, so versions were harvested from tool headers and logs. Re-running the workflow writes a complete versions table.\n")
+```
+
+## Configuration used for this report
+
+```{r}
+show_table(tibble(
+  setting = c("sample", "mode", "output directory", "report directory",
+              "genomes in this run", "modules enabled",
+              "co-localisation window (bp)", "GC window (bp)",
+              "minimum virulence identity (%)", "RGI Loose hits included",
+              "figure widths (mm)", "figure formats", "PNG resolution (dpi)",
+              "TIFF resolution (dpi)", "palette"),
+  value = c(gc_cfg$sample, gc_cfg$mode, gc_cfg$outdir, gc_cfg$report_dir,
+            fmt_int(length(gc_cfg$samples)),
+            if (length(gc_cfg$modules_enabled)) paste(gc_cfg$modules_enabled, collapse = ", ")
+              else "not declared; every registry key was tried",
+            fmt_int(OPT$coloc_window_bp), fmt_int(OPT$gc_window_bp),
+            fmt_num(OPT$min_vf_identity, 0), if (isTRUE(OPT$rgi_include_loose)) "yes" else "no",
+            paste(c(FIG$width_single_mm, FIG$width_onehalf_mm, FIG$width_double_mm),
+                  collapse = ", "),
+            paste(FIG$formats, collapse = ", "), fmt_int(FIG$dpi_png),
+            fmt_int(FIG$dpi_tiff), FIG$palette)),
+  "report_configuration", "Settings this report ran with", page = 20)
+```
+
+## Files that were expected but not read
+
+```{r}
+#| results: asis
+if (!length(notes)) {
+  cat("Every file the report looked for in this mode was found and parsed.\n")
+} else {
+  d <- dplyr::bind_rows(lapply(notes, function(x) tibble(key = x$key, reason = x$reason)))
+  cat(sprintf("%s registry keys were not read. Each row says why: a module that was not enabled, a tool that ran and found nothing, and a file that is missing are different situations and are reported differently.\n\n",
+    fmt_int(nrow(d))))
+  names(d) <- c("Registry key", "Why it was not read")
+  if (IS_PDF) cat(typst_table(d, "Registry keys that were not read")) else
+    print(knitr::kable(d))
+}
+```
+
+## How this report was produced
+
+```{r}
+#| results: asis
+qv <- Sys.getenv("QUARTO_VERSION", "")
+if (!nzchar(qv)) qv <- tryCatch(sub("^\\s+", "",
+  system2("quarto", "--version", stdout = TRUE)[1]), error = function(e) "unknown")
+cat(sprintf("This report is a Quarto project rendered by R %s with Quarto %s. It reads only the files in `%s`; no analysis is re-run and no value is computed from reads.\n",
+  paste(R.version$major, R.version$minor, sep = "."), qv, gc_cfg$outdir))
+```
+
+Reproducing it, or re-rendering it after editing a figure:
+
+```bash
+cd <this report directory>
+quarto render                      # the HTML report
+quarto render --profile pdf        # the comprehensive PDF
+```
+
+The report is driven by `report_config.yaml`, which names the mode, the output
+directory, the genomes of the run and the figure settings, and by
+`ganga_registry.yaml`, which maps a logical key such as `bakta_tsv` to a directory
+pattern and a filename pattern. Adding a tool to the report means adding a key to the
+registry, a parser to `R/02_parsers.R` and a figure function to `R/04_plots.R`; no page
+refers to a file by position in a list of paths.
+
+## Limitations
+
+- Every detection on these pages is computational. Resistance, virulence, prophage,
+  mobile element, secretion system and biosynthetic cluster calls are sequence
+  similarity or model predictions that were not experimentally verified.
+- Replicon assignment is a heuristic. Contigs are called plasmid-like, never plasmid.
+- Co-localisation is measured on the assembly. A contig break can separate genes that
+  are adjacent in the genome, and a mis-assembly can join genes that are not.
+- Defence systems are covered only to the extent that the CasFinder models cover them,
+  which is CRISPR-Cas and nothing else.
+- CheckM completeness and contamination are marker-based estimates that depend on the
+  lineage selected for the genome.
+- No statistical test is applied anywhere in this report. Enrichment values are
+  descriptive ratios.
+
+## Citing the tools
+
+```{r}
+show_table(dplyr::select(sw, tool, version, database, database_version, source),
+  "software_for_citation", "Versions to cite", page = 30)
+```
