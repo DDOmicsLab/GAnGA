@@ -250,7 +250,7 @@ rule validate_taxa:
 rule CheckM_post_assembly:
     input:
         assembly=os.path.join(data_dir, "{sample}/02_flye/assembly.fasta"),
-    	flag=os.path.join(current_directory, "flags/checkm2.done")
+        flag=os.path.join(current_directory, "flags/checkm2.done")
     output:
         summary=os.path.join(data_dir,"{sample}/05_checkm/post_assembly/quality_report.tsv"),
     params:
@@ -275,7 +275,7 @@ rule CheckM_post_assembly:
 rule CheckM_post_polish:
     input:
         assembly=os.path.join(data_dir, "{sample}/04_pilon"),
-    	flag=os.path.join(current_directory, "flags/checkm2.done")
+        flag=os.path.join(current_directory, "flags/checkm2.done")
     output:
         summary=os.path.join(data_dir,"{sample}/05_checkm/post_polish/quality_report.tsv"),
     params:
@@ -469,12 +469,12 @@ rule RGI:
     shell:
         """
         set -euo pipefail
-	    cd {params.tools_dir}
+        cd {params.tools_dir}
         rgi main -i {input.pilon_assembly} -o {params.prefix} {params.options} -n {threads} &> {log}
         sed 's/\t\t/\tn\/a\t/g' {output.txt} > {output.tsv}
        
         sed -i 's/#/;/g' {output.tsv}
-	    cd {params.cd}
+        cd {params.cd}
         """
     
 rule Phigaro:
@@ -504,7 +504,7 @@ rule Phigaro:
         cd {params.phigaro_db}
         phigaro -o {params.outdir} -c {params.config} -f {input.assembly} {params.options} -e tsv html --not-open -t {threads} &> {log}
         cd {params.current_directory}
-	    """
+        """
 
 rule EzAAI:
     input:
