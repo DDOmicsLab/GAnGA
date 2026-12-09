@@ -45,7 +45,13 @@ website:
 format:
   html:
     theme: cosmo
-    css: styles.css
+    # Reader-selectable colour palettes (Theme button, bottom right of every page).
+    # The default palette is the data-default attribute in theme/theme-init.html.
+    css:
+      - styles.css
+      - theme/ganga-themes.css
+    include-in-header: theme/theme-init.html
+    include-after-body: theme/theme-switcher.html
     toc: true
     toc-location: right
     toc-depth: 3

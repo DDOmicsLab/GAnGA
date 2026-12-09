@@ -117,6 +117,28 @@ filtered by legend entry and saved as SVG. The exported files and the printed nu
 always correspond to the defaults recorded in the legends, not to the reader's
 settings.
 
+## Report themes (HTML only)
+
+Every HTML page has a **Theme** button at the bottom right. It opens a dropdown of
+colour palettes with a preview and an **Apply** button; the choice is saved in the
+browser and kept on every page. `?theme=midnight` in the URL picks one for a shared
+link. The files are in `theme/`:
+
+| File | Purpose |
+| --- | --- |
+| `ganga-themes.css` | One block of CSS variables per palette, plus the rules that use them. |
+| `theme-init.html` | Applies the saved palette before the page paints. `data-default` sets the default. |
+| `theme-switcher.html` | The button, the dropdown form and its script. |
+
+Palettes: ocean (the default), classic, forest, plum, slate, sandstone, okabe (colour-blind safe),
+midnight (dark), contrast (high contrast) and system (follows the computer's
+light/dark setting). To add one, copy a block in section 1 of `ganga-themes.css` and add
+a line to the `THEMES` list in `theme-switcher.html` and to the list in
+`theme-init.html`. A theme never recolours figures: they keep the palette from
+`R/00_setup.R` and sit on a white card, so the page matches the exported files. Tables,
+CSV/Excel buttons and every download link are unchanged; only their styling differs.
+The PDF profile does not use these files.
+
 ## What the report writes beside itself
 
 | Folder | Contents |

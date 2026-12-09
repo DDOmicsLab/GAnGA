@@ -1,0 +1,124 @@
+<!-- GAnGA theme picker: a floating button that opens a small form with a
+     dropdown of palettes, a live preview of the selected palette and an Apply
+     (submit) button. The choice is saved in the browser, so it carries across
+     every page of the report and the next visit. Nothing here touches tables,
+     figures or download links. -->
+<button id="ganga-theme-fab" type="button" aria-haspopup="dialog" aria-controls="ganga-theme-panel" aria-expanded="false">
+  <i class="bi bi-palette2" aria-hidden="true"></i><span>Theme</span>
+</button>
+
+<div id="ganga-theme-panel" role="dialog" aria-labelledby="ganga-theme-heading" hidden>
+  <form id="ganga-theme-form">
+    <h2 id="ganga-theme-heading">Report appearance</h2>
+    <label for="ganga-theme-select">Colour palette</label>
+    <select id="ganga-theme-select" name="theme"></select>
+    <div class="ganga-swatches" aria-hidden="true"></div>
+    <p class="ganga-theme-desc" id="ganga-theme-desc"></p>
+    <div class="ganga-theme-actions">
+      <button type="submit">Apply</button>
+      <button type="reset" title="Return to the report's default palette">Reset</button>
+    </div>
+    <p class="ganga-theme-status" role="status" aria-live="polite"></p>
+  </form>
+</div>
+
+<script>
+(function () {
+  var KEY = "ganga-report-theme";
+  // name, label, description, preview swatches (hero, primary, accent, surface, text)
+  var THEMES = [
+    ["classic",   "GAnGA Classic",       "Clean blue on white.",
+      ["#1f4e8c", "#2c6fbb", "#e69f00", "#f6f8fb", "#1f2933"]],
+    ["ocean",     "Deep Ocean",          "Navy sidebar, teal accents, amber highlights. The default.",
+      ["#0b3c5d", "#0e7490", "#f59e0b", "#f0f8fa", "#102a35"]],
+    ["forest",    "Forest Lab",          "Dark green sidebar with warm sand accents.",
+      ["#1b4332", "#2d6a4f", "#e9c46a", "#f3f8f4", "#1b2a22"]],
+    ["plum",      "Plum & Coral",        "Plum headings with a coral accent.",
+      ["#3c1a5b", "#6a2c91", "#e76f51", "#faf6fc", "#2a1a33"]],
+    ["slate",     "Slate Minimal",       "Neutral greys with an indigo accent; the quietest option.",
+      ["#1e293b", "#4f46e5", "#0ea5e9", "#f8fafc", "#0f172a"]],
+    ["sandstone", "Sandstone",           "Warm paper tones; easy on the eyes for long reading.",
+      ["#6b3e26", "#9c4a1a", "#2a7f62", "#f7f1e6", "#2b2118"]],
+    ["okabe",     "Colour-blind safe",   "Uses the Okabe-Ito colours of the figures, so page and plots match.",
+      ["#005a8c", "#0072b2", "#e69f00", "#009e73", "#d55e00"]],
+    ["midnight",  "Midnight (dark)",     "Dark mode. Figures stay on white cards so they match the exported files.",
+      ["#0b1222", "#162033", "#38bdf8", "#fbbf24", "#e2e8f0"]],
+    ["contrast",  "High contrast",       "Black on white with strong outlines, for projectors and low vision.",
+      ["#000000", "#003f9e", "#b35900", "#ffffff", "#ffff00"]],
+    ["system",    "Match my system",     "Deep Ocean in light mode, Midnight when the computer is in dark mode.",
+      ["#0b3c5d", "#0e7490", "#0f172a", "#38bdf8", "#e2e8f0"]]
+  ];
+  var byName = {}; THEMES.forEach(function (t) { byName[t[0]] = t; });
+
+  var root = document.documentElement;
+  var init = document.getElementById("ganga-theme-init");
+  var DEFAULT = (init && init.getAttribute("data-default")) || "ocean";
+  var fab = document.getElementById("ganga-theme-fab");
+  var panel = document.getElementById("ganga-theme-panel");
+  var form = document.getElementById("ganga-theme-form");
+  var select = document.getElementById("ganga-theme-select");
+  var swatches = panel.querySelector(".ganga-swatches");
+  var desc = document.getElementById("ganga-theme-desc");
+  var status = panel.querySelector(".ganga-theme-status");
+
+  THEMES.forEach(function (t) {
+    var o = document.createElement("option"); o.value = t[0]; o.textContent = t[1]; select.appendChild(o);
+  });
+
+  function resolve(name) {
+    if (name !== "system") return name;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "midnight" : "ocean";
+  }
+  function preview(name) {
+    var t = byName[name] || byName[DEFAULT];
+    swatches.innerHTML = "";
+    t[3].forEach(function (c) { var s = document.createElement("span"); s.style.background = c; s.title = c; swatches.appendChild(s); });
+    desc.textContent = t[2];
+  }
+  function apply(name, save) {
+    if (!byName[name]) name = DEFAULT;
+    root.setAttribute("data-ganga-theme", resolve(name));
+    root.setAttribute("data-ganga-choice", name);
+    if (save) { try { window.localStorage.setItem(KEY, name); } catch (e) {} }
+    markEmptyCards();
+  }
+  // Cards whose value is "not available" are dimmed so real numbers stand out.
+  function markEmptyCards() {
+    document.querySelectorAll(".card-stat").forEach(function (c) {
+      var v = c.querySelector(".value");
+      c.classList.toggle("is-na", !!v && /^\s*not available\s*$/i.test(v.textContent));
+    });
+  }
+  function open(show) {
+    panel.hidden = !show; fab.setAttribute("aria-expanded", String(show));
+    if (show) { select.value = root.getAttribute("data-ganga-choice") || DEFAULT; preview(select.value); status.textContent = ""; select.focus(); }
+  }
+
+  fab.addEventListener("click", function () { open(panel.hidden); });
+  select.addEventListener("change", function () { preview(select.value); status.textContent = ""; });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    apply(select.value, true);
+    status.textContent = byName[select.value][1] + " applied to every page.";
+  });
+  form.addEventListener("reset", function (e) {
+    e.preventDefault();
+    try { window.localStorage.removeItem(KEY); } catch (err) {}
+    select.value = DEFAULT; preview(DEFAULT); apply(DEFAULT, false);
+    status.textContent = "Back to the default palette.";
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { open(false); fab.focus(); } });
+  document.addEventListener("click", function (e) {
+    if (!panel.hidden && !panel.contains(e.target) && !fab.contains(e.target)) open(false);
+  });
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    var onChange = function () { if (root.getAttribute("data-ganga-choice") === "system") apply("system", false); };
+    if (mq.addEventListener) mq.addEventListener("change", onChange); else if (mq.addListener) mq.addListener(onChange);
+  }
+  // Small "GAnGA genome report" label above each page title, unless it would repeat it.
+  var tb = document.getElementById("title-block-header"), tt = tb && tb.querySelector(".title");
+  if (tt && !/^\s*GAnGA genome report\s*$/i.test(tt.textContent)) tb.setAttribute("data-kicker", "GAnGA genome report");
+  markEmptyCards();
+})();
+</script>
