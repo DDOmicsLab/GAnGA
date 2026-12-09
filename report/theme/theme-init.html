@@ -1,0 +1,21 @@
+<!-- GAnGA theme: applied in <head>, before the page paints, so there is no flash
+     of the default colours. Priority: ?theme= in the URL, then the reader's saved
+     choice, then the default: data-default on this script (Deep Ocean). -->
+<script id="ganga-theme-init" data-default="ocean">
+(function () {
+  var KEY = "ganga-report-theme";
+  var THEMES = ["classic", "ocean", "forest", "plum", "slate", "sandstone", "okabe", "midnight", "contrast", "system"];
+  var el = document.getElementById("ganga-theme-init");
+  var def = (el && el.getAttribute("data-default")) || "ocean";
+  var choice = null;
+  try { choice = new URLSearchParams(window.location.search).get("theme"); } catch (e) {}
+  if (!choice) { try { choice = window.localStorage.getItem(KEY); } catch (e) {} }
+  if (THEMES.indexOf(choice) < 0) choice = def;
+  var applied = choice;
+  if (choice === "system") {
+    applied = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "midnight" : "ocean";
+  }
+  document.documentElement.setAttribute("data-ganga-theme", applied);
+  document.documentElement.setAttribute("data-ganga-choice", choice);
+})();
+</script>

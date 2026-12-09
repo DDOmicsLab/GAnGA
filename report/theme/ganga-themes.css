@@ -1,0 +1,474 @@
+/* ==========================================================================
+   GAnGA report themes
+   --------------------------------------------------------------------------
+   Every theme is a set of CSS custom properties on <html data-ganga-theme="...">.
+   The component rules further down read only these properties, so a new theme
+   is one block of variables and nothing else.
+
+   What a theme changes: page, sidebar, title banner, headings, links, tabs,
+   callouts, value cards, tables, download chips and form controls.
+   What a theme never changes: the colours inside figures. Figures keep the
+   colour-blind-safe palette set in R/00_setup.R and sit on a white card, so the
+   screen always matches the exported PDF/SVG/PNG files.
+   ========================================================================== */
+
+/* ---- 1. Palettes ---------------------------------------------------------- */
+
+:root,
+html[data-ganga-theme="classic"] {
+  --g-primary: #2c6fbb;      --g-primary-strong: #1f4e8c;  --g-on-primary: #ffffff;
+  --g-accent: #e69f00;
+  --g-bg: #ffffff;           --g-surface: #f6f8fb;         --g-surface-2: #eef2f7;
+  --g-text: #1f2933;         --g-muted: #5f6b7a;           --g-border: #dde3ea;
+  --g-sidebar-bg: #f3f6fa;   --g-sidebar-text: #334155;
+  --g-sidebar-active-bg: #2c6fbb; --g-sidebar-active-text: #ffffff;
+  --g-hero-from: #1f4e8c;    --g-hero-to: #2c6fbb;         --g-hero-text: #ffffff;
+  --g-ok: #0f7b55;           --g-warn: #a86a00;            --g-bad: #b42318;
+  --g-code-bg: #f3f5f8;
+  --g-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .10);
+}
+
+html[data-ganga-theme="ocean"] {
+  --g-primary: #0e7490;      --g-primary-strong: #0b3c5d;  --g-on-primary: #ffffff;
+  --g-accent: #f59e0b;
+  --g-bg: #ffffff;           --g-surface: #f0f8fa;         --g-surface-2: #e1f0f4;
+  --g-text: #102a35;         --g-muted: #4b6470;           --g-border: #cfe3e9;
+  --g-sidebar-bg: #0b3c5d;   --g-sidebar-text: #d6ecf3;
+  --g-sidebar-active-bg: #1d8a99; --g-sidebar-active-text: #ffffff;
+  --g-hero-from: #0b3c5d;    --g-hero-to: #1d8a99;         --g-hero-text: #ffffff;
+  --g-ok: #0f766e;           --g-warn: #b45309;            --g-bad: #b91c1c;
+  --g-code-bg: #eef6f8;
+  --g-shadow: 0 1px 2px rgba(11, 60, 93, .08), 0 2px 6px rgba(11, 60, 93, .10);
+}
+
+html[data-ganga-theme="forest"] {
+  --g-primary: #2d6a4f;      --g-primary-strong: #1b4332;  --g-on-primary: #ffffff;
+  --g-accent: #e9c46a;
+  --g-bg: #ffffff;           --g-surface: #f3f8f4;         --g-surface-2: #e4efe7;
+  --g-text: #1b2a22;         --g-muted: #52645a;           --g-border: #d3e3d8;
+  --g-sidebar-bg: #1b4332;   --g-sidebar-text: #d8efe0;
+  --g-sidebar-active-bg: #40916c; --g-sidebar-active-text: #ffffff;
+  --g-hero-from: #1b4332;    --g-hero-to: #40916c;         --g-hero-text: #ffffff;
+  --g-ok: #2d6a4f;           --g-warn: #9a6700;            --g-bad: #a4262c;
+  --g-code-bg: #eef5f0;
+  --g-shadow: 0 1px 2px rgba(27, 67, 50, .08), 0 2px 6px rgba(27, 67, 50, .10);
+}
+
+html[data-ganga-theme="plum"] {
+  --g-primary: #6a2c91;      --g-primary-strong: #3c1a5b;  --g-on-primary: #ffffff;
+  --g-accent: #e76f51;
+  --g-bg: #ffffff;           --g-surface: #faf6fc;         --g-surface-2: #f1e8f6;
+  --g-text: #2a1a33;         --g-muted: #6b5876;           --g-border: #e6d9ee;
+  --g-sidebar-bg: #f4eef8;   --g-sidebar-text: #3c1a5b;
+  --g-sidebar-active-bg: #6a2c91; --g-sidebar-active-text: #ffffff;
+  --g-hero-from: #3c1a5b;    --g-hero-to: #a0436e;         --g-hero-text: #ffffff;
+  --g-ok: #1f7a5a;           --g-warn: #b3541e;            --g-bad: #b3261e;
+  --g-code-bg: #f6f0f9;
+  --g-shadow: 0 1px 2px rgba(60, 26, 91, .08), 0 2px 6px rgba(60, 26, 91, .10);
+}
+
+html[data-ganga-theme="slate"] {
+  --g-primary: #4f46e5;      --g-primary-strong: #3730a3;  --g-on-primary: #ffffff;
+  --g-accent: #0ea5e9;
+  --g-bg: #ffffff;           --g-surface: #f8fafc;         --g-surface-2: #f1f5f9;
+  --g-text: #0f172a;         --g-muted: #64748b;           --g-border: #e2e8f0;
+  --g-sidebar-bg: #f8fafc;   --g-sidebar-text: #334155;
+  --g-sidebar-active-bg: #eef2ff; --g-sidebar-active-text: #3730a3;
+  --g-hero-from: #1e293b;    --g-hero-to: #334155;         --g-hero-text: #f8fafc;
+  --g-ok: #047857;           --g-warn: #b45309;            --g-bad: #be123c;
+  --g-code-bg: #f1f5f9;
+  --g-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 1px 3px rgba(15, 23, 42, .08);
+}
+
+html[data-ganga-theme="sandstone"] {
+  --g-primary: #9c4a1a;      --g-primary-strong: #6b3e26;  --g-on-primary: #ffffff;
+  --g-accent: #2a7f62;
+  --g-bg: #fffdf8;           --g-surface: #f7f1e6;         --g-surface-2: #efe5d3;
+  --g-text: #2b2118;         --g-muted: #6e5f50;           --g-border: #e6dac6;
+  --g-sidebar-bg: #f3eadb;   --g-sidebar-text: #4a3626;
+  --g-sidebar-active-bg: #9c4a1a; --g-sidebar-active-text: #ffffff;
+  --g-hero-from: #6b3e26;    --g-hero-to: #b5652b;         --g-hero-text: #fffaf0;
+  --g-ok: #2a7f62;           --g-warn: #a15c00;            --g-bad: #a32a1f;
+  --g-code-bg: #f5eee2;
+  --g-shadow: 0 1px 2px rgba(107, 62, 38, .08), 0 2px 6px rgba(107, 62, 38, .10);
+}
+
+/* Okabe-Ito: the same eight colours the figures use, so page and plots agree. */
+html[data-ganga-theme="okabe"] {
+  --g-primary: #0072b2;      --g-primary-strong: #005a8c;  --g-on-primary: #ffffff;
+  --g-accent: #e69f00;
+  --g-bg: #ffffff;           --g-surface: #f5f9fc;         --g-surface-2: #e8f1f8;
+  --g-text: #111111;         --g-muted: #4d4d4d;           --g-border: #cfdbe5;
+  --g-sidebar-bg: #f5f9fc;   --g-sidebar-text: #1a1a1a;
+  --g-sidebar-active-bg: #0072b2; --g-sidebar-active-text: #ffffff;
+  --g-hero-from: #005a8c;    --g-hero-to: #0072b2;         --g-hero-text: #ffffff;
+  --g-ok: #009e73;           --g-warn: #e69f00;            --g-bad: #d55e00;
+  --g-code-bg: #f2f6f9;
+  --g-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 1px 3px rgba(0, 0, 0, .10);
+}
+
+html[data-ganga-theme="midnight"] {
+  color-scheme: dark;
+  --g-primary: #38bdf8;      --g-primary-strong: #7dd3fc;  --g-on-primary: #0b1220;
+  --g-accent: #fbbf24;
+  --g-bg: #0f172a;           --g-surface: #162033;         --g-surface-2: #1e293b;
+  --g-text: #e2e8f0;         --g-muted: #94a3b8;           --g-border: #2c3a52;
+  --g-sidebar-bg: #0b1222;   --g-sidebar-text: #cbd5e1;
+  --g-sidebar-active-bg: #1e3a5f; --g-sidebar-active-text: #e0f2fe;
+  --g-hero-from: #0b1222;    --g-hero-to: #1e3a5f;         --g-hero-text: #f1f5f9;
+  --g-ok: #34d399;           --g-warn: #fbbf24;            --g-bad: #f87171;
+  --g-code-bg: #111a2c;
+  --g-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 2px 8px rgba(0, 0, 0, .35);
+}
+
+/* High contrast: for projectors, low vision and bright rooms (WCAG AAA text). */
+html[data-ganga-theme="contrast"] {
+  --g-primary: #003f9e;      --g-primary-strong: #002a6b;  --g-on-primary: #ffffff;
+  --g-accent: #b35900;
+  --g-bg: #ffffff;           --g-surface: #ffffff;         --g-surface-2: #f2f2f2;
+  --g-text: #000000;         --g-muted: #222222;           --g-border: #000000;
+  --g-sidebar-bg: #ffffff;   --g-sidebar-text: #000000;
+  --g-sidebar-active-bg: #000000; --g-sidebar-active-text: #ffff00;
+  --g-hero-from: #000000;    --g-hero-to: #000000;         --g-hero-text: #ffffff;
+  --g-ok: #00592e;           --g-warn: #7a4100;            --g-bad: #9e0000;
+  --g-code-bg: #f2f2f2;
+  --g-shadow: none;
+}
+
+/* ---- 2. Page, type and links -------------------------------------------- */
+
+html[data-ganga-theme] body {
+  --bs-body-bg: var(--g-bg);
+  --bs-body-color: var(--g-text);
+  --bs-border-color: var(--g-border);
+  --bs-link-color: var(--g-primary);
+  --bs-link-hover-color: var(--g-primary-strong);
+  --bs-secondary-color: var(--g-muted);
+  background-color: var(--g-bg);
+  color: var(--g-text);
+  transition: background-color .25s ease, color .25s ease;
+}
+html[data-ganga-theme] main a:not(.nav-link):not(.dt-button):not([download]) {
+  color: var(--g-primary);
+  text-decoration-color: color-mix(in srgb, var(--g-primary) 35%, transparent);
+  text-underline-offset: 2px;
+}
+html[data-ganga-theme] main a:not(.nav-link):not([download]):hover { color: var(--g-primary-strong); }
+
+html[data-ganga-theme] main h2 {
+  color: var(--g-primary-strong);
+  border-bottom: 2px solid var(--g-border);
+  padding-bottom: .35rem;
+  margin-top: 2.2rem;
+  position: relative;
+}
+html[data-ganga-theme] main h2::after {
+  content: ""; position: absolute; left: 0; bottom: -2px;
+  width: 3.5rem; height: 2px; background: var(--g-accent);
+}
+html[data-ganga-theme] main h3 { color: var(--g-text); }
+html[data-ganga-theme="midnight"] main h2 { color: var(--g-primary-strong); }
+
+html[data-ganga-theme] code:not(.sourceCode) {
+  background: var(--g-code-bg); color: var(--g-text);
+  border-radius: 4px; padding: .05em .35em;
+}
+html[data-ganga-theme] div.sourceCode, html[data-ganga-theme] pre {
+  background: var(--g-code-bg) !important; border: 1px solid var(--g-border); border-radius: 8px;
+}
+html[data-ganga-theme] hr { border-color: var(--g-border); opacity: 1; }
+
+/* ---- 3. Title banner ------------------------------------------------------ */
+
+html[data-ganga-theme] #title-block-header.quarto-title-block {
+  background: linear-gradient(120deg, var(--g-hero-from), var(--g-hero-to));
+  color: var(--g-hero-text);
+  border-radius: 14px;
+  padding: 1.6rem 1.8rem 1.3rem;
+  margin: .5rem 0 1.6rem;
+  box-shadow: var(--g-shadow);
+  position: relative;
+  overflow: hidden;
+}
+/* Faint double-helix motif in the banner corner. */
+html[data-ganga-theme] #title-block-header.quarto-title-block::after {
+  content: ""; position: absolute; right: -20px; top: -10px; width: 220px; height: 140%;
+  opacity: .14; pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 10%, currentColor 3px, transparent 4px) 0 0 / 40px 28px,
+    radial-gradient(circle at 70% 24%, currentColor 3px, transparent 4px) 0 0 / 40px 28px;
+}
+html[data-ganga-theme] #title-block-header .title,
+html[data-ganga-theme] #title-block-header .quarto-title-meta-heading,
+html[data-ganga-theme] #title-block-header .quarto-title-meta-contents,
+html[data-ganga-theme] #title-block-header p { color: var(--g-hero-text); }
+html[data-ganga-theme] #title-block-header .title { font-weight: 700; letter-spacing: -.01em; margin: 0; }
+/* Set by the theme script only when the page title is not the report title. */
+html[data-ganga-theme] #title-block-header[data-kicker]::before {
+  content: attr(data-kicker); display: block; font-size: .72rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .12em; opacity: .8; margin-bottom: .35rem;
+}
+
+/* ---- 4. Sidebar, table of contents and mobile header ---------------------- */
+
+html[data-ganga-theme] #quarto-sidebar,
+html[data-ganga-theme] #quarto-sidebar .sidebar-menu-container {
+  background-color: var(--g-sidebar-bg) !important;
+}
+html[data-ganga-theme] #quarto-sidebar { border-right: 1px solid var(--g-border); }
+html[data-ganga-theme] #quarto-sidebar .sidebar-title a,
+html[data-ganga-theme] #quarto-sidebar .sidebar-title { color: var(--g-sidebar-text); font-weight: 700; }
+html[data-ganga-theme] #quarto-sidebar .sidebar-item a,
+html[data-ganga-theme] #quarto-sidebar .sidebar-link {
+  color: var(--g-sidebar-text) !important;
+  border-radius: 6px; padding: .28rem .55rem; margin: 1px 0;
+  transition: background-color .15s ease;
+}
+html[data-ganga-theme] #quarto-sidebar .sidebar-item a:hover {
+  background: color-mix(in srgb, var(--g-sidebar-text) 10%, transparent);
+}
+html[data-ganga-theme] #quarto-sidebar .sidebar-item a.active,
+html[data-ganga-theme] #quarto-sidebar .sidebar-link.active {
+  background: var(--g-sidebar-active-bg);
+  color: var(--g-sidebar-active-text) !important;
+  font-weight: 600;
+}
+html[data-ganga-theme] #quarto-sidebar .sidebar-item a.active .menu-text { color: inherit; }
+html[data-ganga-theme] #quarto-sidebar .aa-DetachedSearchButton,
+html[data-ganga-theme] #quarto-sidebar input {
+  background: var(--g-bg); border-color: var(--g-border); color: var(--g-text);
+}
+
+html[data-ganga-theme] #TOC a, html[data-ganga-theme] nav[role="doc-toc"] a { color: var(--g-muted); }
+html[data-ganga-theme] nav[role="doc-toc"] a.active,
+html[data-ganga-theme] #TOC a.active {
+  color: var(--g-primary) !important; border-left-color: var(--g-primary) !important; font-weight: 600;
+}
+html[data-ganga-theme] #toc-title { color: var(--g-text); }
+/* When the table of contents sits inside the sidebar (single-page renders, narrow
+   screens) it takes the sidebar's colours, which may be dark. */
+html[data-ganga-theme] #quarto-sidebar #toc-title,
+html[data-ganga-theme] #quarto-sidebar nav[role="doc-toc"] a {
+  color: color-mix(in srgb, var(--g-sidebar-text) 78%, transparent) !important;
+}
+html[data-ganga-theme] #quarto-sidebar #toc-title { font-weight: 700; color: var(--g-sidebar-text) !important; }
+html[data-ganga-theme] #quarto-sidebar nav[role="doc-toc"] a.active {
+  color: var(--g-sidebar-text) !important; border-left-color: var(--g-accent) !important;
+}
+
+html[data-ganga-theme] #quarto-header, html[data-ganga-theme] .quarto-secondary-nav {
+  background: var(--g-sidebar-bg) !important; color: var(--g-sidebar-text);
+}
+html[data-ganga-theme] .quarto-secondary-nav .quarto-btn-toggle,
+html[data-ganga-theme] .quarto-secondary-nav .breadcrumb-item,
+html[data-ganga-theme] .quarto-secondary-nav a { color: var(--g-sidebar-text) !important; }
+
+/* ---- 5. Tabs and callouts ------------------------------------------------- */
+
+html[data-ganga-theme] .panel-tabset .nav-tabs { border-bottom: 2px solid var(--g-border); gap: .2rem; }
+html[data-ganga-theme] .panel-tabset .nav-tabs .nav-link {
+  color: var(--g-muted); border: 0; border-bottom: 3px solid transparent;
+  border-radius: 6px 6px 0 0; font-weight: 500; margin-bottom: -2px;
+}
+html[data-ganga-theme] .panel-tabset .nav-tabs .nav-link:hover { color: var(--g-text); background: var(--g-surface); }
+html[data-ganga-theme] .panel-tabset .nav-tabs .nav-link.active {
+  color: var(--g-primary); background: transparent; border-bottom-color: var(--g-primary); font-weight: 600;
+}
+html[data-ganga-theme] .panel-tabset .tab-content { border: 0; padding-top: .8rem; }
+
+html[data-ganga-theme] .callout {
+  border-radius: 10px; border: 1px solid var(--g-border) !important;
+  border-left-width: 5px !important; background: var(--g-surface); box-shadow: none;
+}
+html[data-ganga-theme] .callout .callout-header { background: transparent !important; color: var(--g-text); }
+html[data-ganga-theme] .callout-note    { border-left-color: var(--g-primary) !important; }
+html[data-ganga-theme] .callout-warning { border-left-color: var(--g-warn) !important; }
+html[data-ganga-theme] .callout-important { border-left-color: var(--g-bad) !important; }
+html[data-ganga-theme] .callout-tip     { border-left-color: var(--g-ok) !important; }
+html[data-ganga-theme] .callout-note    .callout-icon::before { color: var(--g-primary); }
+html[data-ganga-theme] .callout-warning .callout-icon::before { color: var(--g-warn); }
+html[data-ganga-theme] .callout .callout-body-container { color: var(--g-text); }
+
+/* ---- 6. Value cards (genome identity card) -------------------------------- */
+
+html[data-ganga-theme] .cards {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem;
+}
+html[data-ganga-theme] .card-stat {
+  background: var(--g-surface); border: 1px solid var(--g-border); border-radius: 12px;
+  border-top: 3px solid var(--g-primary); padding: .75rem .9rem .7rem; box-shadow: var(--g-shadow);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+html[data-ganga-theme] .card-stat:hover { transform: translateY(-2px); }
+html[data-ganga-theme] .card-stat .value {
+  color: var(--g-primary-strong); font-size: 1.35rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+}
+html[data-ganga-theme="midnight"] .card-stat .value { color: var(--g-primary); }
+html[data-ganga-theme] .card-stat .label {
+  color: var(--g-muted); text-transform: uppercase; font-size: .68rem; letter-spacing: .06em; font-weight: 600;
+}
+/* Cards that say "not available" fade back so the real numbers stand out. */
+html[data-ganga-theme] .card-stat.is-na { border-top-color: var(--g-border); opacity: .7; }
+html[data-ganga-theme] .card-stat.is-na .value { color: var(--g-muted); font-size: 1rem; font-weight: 500; }
+
+html[data-ganga-theme] .verdict-high   { color: var(--g-ok); }
+html[data-ganga-theme] .verdict-medium { color: var(--g-warn); }
+html[data-ganga-theme] .verdict-low    { color: var(--g-bad); }
+html[data-ganga-theme] .na { color: var(--g-warn); }
+html[data-ganga-theme] .fig-legend { color: var(--g-text); }
+html[data-ganga-theme] .ojs-controls { background: var(--g-surface); border-color: var(--g-border); border-radius: 10px; }
+
+/* ---- 7. Figures: always on a white card ---------------------------------- */
+
+html[data-ganga-theme] main .cell-output-display .plotly.html-widget,
+html[data-ganga-theme] main .cell-output-display > img,
+html[data-ganga-theme] main .cell-output-display p > img,
+html[data-ganga-theme] main img[alt^="F"],
+html[data-ganga-theme] main img[alt^="Figure"],
+html[data-ganga-theme] main div[id^="ojs-cell"] > svg,
+html[data-ganga-theme] main div[id^="ojs-cell"] figure {
+  background: #ffffff; color: #1f2933; border: 1px solid var(--g-border);
+  border-radius: 10px; padding: .5rem; box-shadow: var(--g-shadow);
+}
+html[data-ganga-theme] main .cell-output-display .plotly.html-widget { padding: .25rem; }
+
+/* ---- 8. Download chips ----------------------------------------------------- */
+/* Every <a download> in the report (figure formats, tidy data, gallery files)
+   becomes a chip. The links and file names are untouched. */
+
+html[data-ganga-theme] main a[download] {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .12rem .55rem; margin: .12rem .1rem; border-radius: 999px;
+  background: var(--g-surface); border: 1px solid var(--g-border);
+  color: var(--g-primary-strong); text-decoration: none; font-weight: 500; font-size: .78rem;
+  white-space: nowrap; transition: background-color .15s ease, border-color .15s ease, transform .1s ease;
+}
+html[data-ganga-theme="midnight"] main a[download] { color: var(--g-primary); }
+html[data-ganga-theme] main a[download]::before {
+  content: "\F30A"; font-family: "bootstrap-icons"; font-size: .8em; opacity: .75;
+}
+html[data-ganga-theme] main a[download]:hover {
+  background: var(--g-primary); border-color: var(--g-primary); color: var(--g-on-primary); transform: translateY(-1px);
+}
+html[data-ganga-theme] main .fig-downloads,
+html[data-ganga-theme] main p:has(> small > a[download]) { line-height: 2; }
+html[data-ganga-theme] main .fig-downloads small,
+html[data-ganga-theme] main p > small:has(> a[download]) { color: var(--g-muted); font-size: .8rem; }
+/* The " · " separators are redundant once links are chips. */
+html[data-ganga-theme] main p.fig-downloads > small { font-size: 0 !important; }
+html[data-ganga-theme] main .fig-downloads small::before {
+  content: "Download"; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em;
+  font-weight: 700; color: var(--g-muted); margin-right: .35rem;
+}
+html[data-ganga-theme] main .fig-downloads a[download] { font-size: .76rem; }
+
+/* ---- 9. Tables (DT / DataTables) ------------------------------------------ */
+
+html[data-ganga-theme] .datatables { margin: .6rem 0 1.2rem; }
+html[data-ganga-theme] .dataTables_wrapper,
+html[data-ganga-theme] .dt-container { color: var(--g-text); }
+html[data-ganga-theme] table.dataTable { color: var(--g-text); border-color: var(--g-border); }
+html[data-ganga-theme] table.dataTable caption {
+  caption-side: top; color: var(--g-text); font-weight: 600; text-align: left; padding: .2rem 0 .5rem;
+}
+html[data-ganga-theme] table.dataTable thead th {
+  background: var(--g-surface-2); color: var(--g-text); border-bottom: 2px solid var(--g-border) !important;
+  font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em;
+}
+html[data-ganga-theme] table.dataTable tbody tr { background-color: var(--g-bg); }
+html[data-ganga-theme] table.dataTable.stripe > tbody > tr.odd > *,
+html[data-ganga-theme] table.dataTable.display > tbody > tr.odd > * {
+  box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--g-primary) 4%, transparent);
+}
+html[data-ganga-theme] table.dataTable.hover > tbody > tr:hover > *,
+html[data-ganga-theme] table.dataTable.display > tbody > tr:hover > * {
+  box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--g-primary) 12%, transparent) !important;
+}
+html[data-ganga-theme] table.dataTable td { border-color: var(--g-border) !important; }
+html[data-ganga-theme] table.dataTable input,
+html[data-ganga-theme] .dataTables_wrapper input,
+html[data-ganga-theme] .dataTables_wrapper select {
+  background: var(--g-bg); color: var(--g-text); border: 1px solid var(--g-border); border-radius: 6px;
+}
+html[data-ganga-theme] .dataTables_wrapper .dataTables_info,
+html[data-ganga-theme] .dataTables_wrapper .dataTables_paginate { color: var(--g-muted) !important; font-size: .8rem; }
+html[data-ganga-theme] .dataTables_wrapper .dataTables_paginate .paginate_button {
+  color: var(--g-text) !important; border-radius: 6px !important; border: 1px solid transparent !important;
+}
+html[data-ganga-theme] .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+html[data-ganga-theme] .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+  background: var(--g-primary) !important; color: var(--g-on-primary) !important; border-color: var(--g-primary) !important;
+}
+/* CSV / Excel export buttons */
+html[data-ganga-theme] .dt-buttons { margin-bottom: .5rem; }
+html[data-ganga-theme] button.dt-button, html[data-ganga-theme] .dt-button {
+  background: var(--g-bg) !important; color: var(--g-primary-strong) !important;
+  border: 1px solid var(--g-primary) !important; border-radius: 999px !important;
+  padding: .2rem .8rem !important; font-size: .78rem !important; font-weight: 600; box-shadow: none !important;
+}
+html[data-ganga-theme="midnight"] button.dt-button { color: var(--g-primary) !important; }
+html[data-ganga-theme] button.dt-button::before {
+  content: "\F30A"; font-family: "bootstrap-icons"; margin-right: .3rem; font-weight: 400;
+}
+html[data-ganga-theme] button.dt-button:hover {
+  background: var(--g-primary) !important; color: var(--g-on-primary) !important;
+}
+
+/* ---- 10. Theme picker ------------------------------------------------------ */
+
+#ganga-theme-fab {
+  position: fixed; right: 1.1rem; bottom: 1.1rem; z-index: 1060;
+  display: inline-flex; align-items: center; gap: .45rem;
+  background: var(--g-primary); color: var(--g-on-primary); border: 0; border-radius: 999px;
+  padding: .55rem .95rem; font-size: .85rem; font-weight: 600; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+#ganga-theme-fab:hover { filter: brightness(1.08); }
+#ganga-theme-fab:focus-visible, #ganga-theme-panel :focus-visible { outline: 3px solid var(--g-accent); outline-offset: 2px; }
+
+#ganga-theme-panel {
+  position: fixed; right: 1.1rem; bottom: 4.2rem; z-index: 1061; width: 300px; max-width: calc(100vw - 2rem);
+  background: var(--g-bg); color: var(--g-text); border: 1px solid var(--g-border); border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .22); padding: 1rem 1rem .9rem; font-size: .88rem;
+}
+#ganga-theme-panel[hidden] { display: none; }
+#ganga-theme-panel h2 {
+  font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--g-muted);
+  margin: 0 0 .6rem; border: 0; padding: 0;
+}
+#ganga-theme-panel h2::after { display: none; }
+#ganga-theme-panel label { display: block; font-weight: 600; margin-bottom: .3rem; }
+#ganga-theme-panel select {
+  width: 100%; padding: .42rem .5rem; border-radius: 8px; border: 1px solid var(--g-border);
+  background: var(--g-surface); color: var(--g-text); font-size: .88rem;
+}
+#ganga-theme-panel .ganga-swatches { display: flex; gap: 4px; margin: .7rem 0 .35rem; }
+#ganga-theme-panel .ganga-swatches span {
+  flex: 1; height: 26px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, .12);
+}
+#ganga-theme-panel .ganga-theme-desc { color: var(--g-muted); font-size: .8rem; min-height: 2.4em; margin: 0 0 .7rem; }
+#ganga-theme-panel .ganga-theme-actions { display: flex; gap: .5rem; align-items: center; }
+#ganga-theme-panel button[type="submit"] {
+  flex: 1; background: var(--g-primary); color: var(--g-on-primary); border: 0; border-radius: 8px;
+  padding: .45rem .8rem; font-weight: 600; cursor: pointer;
+}
+#ganga-theme-panel button[type="reset"] {
+  background: transparent; color: var(--g-muted); border: 1px solid var(--g-border); border-radius: 8px;
+  padding: .45rem .7rem; cursor: pointer;
+}
+#ganga-theme-panel .ganga-theme-status { font-size: .75rem; color: var(--g-ok); margin: .5rem 0 0; min-height: 1em; }
+
+/* ---- 11. Print: always the plain look ------------------------------------ */
+@media print {
+  #ganga-theme-fab, #ganga-theme-panel { display: none !important; }
+  html[data-ganga-theme] #title-block-header.quarto-title-block {
+    background: none; color: #000; box-shadow: none; padding: 0;
+  }
+  html[data-ganga-theme] #title-block-header .title { color: #000; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ganga-theme] *, html[data-ganga-theme] *::before { transition: none !important; }
+  html[data-ganga-theme] .card-stat:hover { transform: none; }
+}
