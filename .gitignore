@@ -7,3 +7,10 @@ quarto_scripts/.Rproj
 quarto_scripts/.quarto/
 quarto_scripts/.quarto/xref/
 quarto_scripts/.quarto/_freeze/
+.snakemake/
+logs/
+/setup_config.yaml
+/envs_snakefile
+/tools_snakefile
+/db_snakefile
+bench/

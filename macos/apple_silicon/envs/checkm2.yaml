@@ -1,0 +1,26 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/checkm2.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: checkm2
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- coreutils  # macOS: GNU sha256sum; the built-in BSD sha256sum rejects --status, which made GAnGA re-download the Bakta DB
+- git  # macOS: Apple's /usr/bin/git fails when started from x86_64 (Rosetta) processes
+- python>3.12
+- scikit-learn=1.6.1
+- numpy
+- diamond=2.1.11
+- tensorflow=2.17
+- lightgbm
+- pandas
+- numpy
+- scipy
+- prodigal=2.6.3
+- setuptools
+- requests
+- packaging
+- tqdm
+- pip:
+  - pytz

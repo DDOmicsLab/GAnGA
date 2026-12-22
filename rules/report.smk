@@ -203,7 +203,9 @@ rule quarto_report:
             _quarto-pdf.yml && rm -f _quarto-pdf.yml.bak
         quarto render                >> {log} 2>&1
         quarto render --profile pdf  >> {log} 2>&1
-        cp _site/index.html {params.sample}_report.html
+        # The page links are written relative to the report folder, so the site lives there, not in _site/.
+        cp -R _site/. . && rm -rf _site
+        cp index.html {params.sample}_report.html
         cp _pdf/*.pdf       {params.sample}_report.pdf
         # Keep the rendered site, the figures, the tables and the tidy data; drop the
         # project sources so the report folder holds results only.
@@ -249,7 +251,8 @@ rule cohort_report:
         cd {params.cohort_dir}
         quarto render               >> {log} 2>&1
         quarto render --profile pdf >> {log} 2>&1
-        cp _site/index.html GAnGA_cohort_report.html
+        cp -R _site/. . && rm -rf _site
+        cp index.html GAnGA_cohort_report.html
         cp _pdf/*.pdf       GAnGA_cohort_report.pdf
         rm -rf R tools *.qmd _quarto.yml _quarto-pdf.yml ganga_registry.yaml .quarto \
                README.md INTEGRATION.md CHANGELOG_v2.md

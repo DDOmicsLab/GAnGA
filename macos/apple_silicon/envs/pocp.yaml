@@ -1,0 +1,12 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/pocp.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: pocp
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- nextflow=24.04.2
+- openjdk=21
+- coreutils
+- git   # macOS: Apple's /usr/bin/git fails when started from x86_64 (Rosetta) processes

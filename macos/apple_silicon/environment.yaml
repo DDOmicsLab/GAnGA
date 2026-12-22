@@ -1,0 +1,127 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of environment.yaml
+name: ganga
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults          # keeps the 'defaults' channel out, even if your .condarc has it
+dependencies:
+  # ---------- core ----------
+  # numpy 1.24 and scipy 1.10 have no builds for Python 3.12+
+  - python=3.10
+  - pip
+  - setuptools<81
+  - snakemake=7.32.4          # already pulls in snakemake-minimal
+
+  # ---------- assembly, mapping, variants ----------
+  - spades=4.0.0
+  - unicycler=0.5.1          # macOS: 0.5.0 has no macOS build
+  - racon=1.5.0
+  - miniasm=0.3
+  - minimap2
+  - bwa=0.7.17
+  - samtools=1.20             # htslib comes in automatically; do not pin it
+  - bedtools=2.31.1
+  - pilon=1.24
+  - quast=5.2.0
+
+  # ---------- annotation ----------
+  - prokka=1.14.6
+  - tbl2asn-forever
+  - prodigal=2.6.3
+  - aragorn=1.2.41
+  - barrnap=0.9
+  - minced=0.4.2
+  - glimmerhmm=3.0.4
+  - infernal=1.1.4
+  - hmmer=3.3.2
+  - viennarna=2.6.4
+
+  # ---------- alignment, search, misc bio tools ----------
+  - mafft
+  - muscle=5.1
+  - clustalo=1.2.4
+  - clustalw=2.1
+  - t-coffee
+  - poa=2.0
+  - paml=4.10.7
+  - blast=2.14.1
+  - blast-legacy=2.2.26
+  - diamond=2.1.8
+  - ncbi-vdb
+  - entrez-direct
+  - fastqc=0.12.1
+  - circos=0.69.9
+
+  # ---------- general utilities ----------
+  # (openjdk is not pinned: fastqc, pilon and minced pull in a compatible Java)
+  - graphviz
+  - imagemagick
+  - pandoc
+  - parallel
+  - gawk
+  - sed
+  - grep
+  - unzip
+  - wget
+  - curl
+  - bash                      # macOS: Snakemake uses the first bash on PATH; /bin/bash 3.2 lacks "&>>"
+  - git                       # macOS: Apple's /usr/bin/git fails when started from x86_64 (Rosetta) processes
+  - coreutils                 # macOS: GNU sha256sum, readlink -f, etc. used by the setup snakefiles
+
+  # ---------- python libraries (moved from pip to conda) ----------
+  - numpy=1.24
+  - pandas>=2.2
+  - scipy=1.10
+  - matplotlib-base=3.6
+  - scikit-learn=1.3
+  - scikit-bio=0.5.8
+  - biom-format=2.1
+  - natsort
+  - psutil
+  - click
+  - pyyaml
+
+  # ---------- R ----------
+  - r-base=4.3
+  - r-tidyverse
+  - r-ggplot2
+  - r-dplyr
+  - r-readr
+  - r-knitr
+  - r-rmarkdown
+  - r-kableextra
+  - r-data.table
+  - r-matrixstats
+  - r-rcurl
+  - r-rjson
+  - r-jsonlite
+  - r-yaml
+  - r-gggenes
+  - r-fastqcr
+  - r-devtools
+  - r-svglite
+  - r-textshaping
+  - r-rcolorbrewer
+  - r-scales
+  - r-viridislite
+  - r-ggsci                   # macOS: used by scripts/install_packages.R; conda avoids source builds
+  - r-pheatmap
+  - r-biocmanager
+  - r-xml2 <1.3.6             # pinned as in the Linux environment.yaml
+  - r-rvest <1.0.4            # pinned as in the Linux environment.yaml
+  - bioconductor-biostrings
+  - bioconductor-complexheatmap
+  - bioconductor-genomeinfodb
+  - bioconductor-iranges
+  - bioconductor-s4vectors
+
+  # ---------- pip-only ----------
+  - pip:
+      - sourcetracker==2.0.1
+
+# Removed on purpose:
+#   cxx-compiler, c-compiler     -> cause of the CONDA_BACKUP_CXX error
+#   defaults channel             -> conflicts with conda-forge/bioconda builds
+#   zlib=1.2.13, yaml, openssl, libcurl, ca-certificates -> shared libs; pinning them blocks htslib/samtools
+#   ~50 r-* packages and zlibbioc/xvector -> dependencies of r-tidyverse etc., resolved automatically
+#   jupyter/ipython/tornado/etc. from pip -> not part of the workflow (add ipykernel if you use notebooks)

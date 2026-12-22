@@ -332,7 +332,7 @@ elif config["workflow"] == "hybrid":
             "{sample}/01_trimmed_reads/forward_paired.fastq.gz",
             "{sample}/01_trimmed_reads/forward_unpaired.fastq.gz",
             "{sample}/01_trimmed_reads/reverse_paired.fastq.gz",
-            "{sample}/01_trimmed_reads/reverse_unpaired.fastq.gz"
+            "{sample}/01_trimmed_reads/reverse_unpaired.fastq.gz",
             "{sample}/05_checkm/post_assembly/quality_report.tsv",
             "{sample}/05_quast/post_assembly/report.tsv",
             "{sample}/05_quast/post_assembly/report.html",

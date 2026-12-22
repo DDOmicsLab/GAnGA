@@ -1,0 +1,9 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/flye.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: flye
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- flye=2.9.4

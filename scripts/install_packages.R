@@ -67,24 +67,9 @@ for (pkg in cran_packages) {
   }
 }
 
-# ------------------ Install TinyTeX ------------------ #
-suppressPackageStartupMessages({
-  if (!requireNamespace("tinytex", quietly = TRUE)) {
-    install.packages("tinytex", repos = "https://cloud.r-project.org")
-  }
-  library(tinytex)
-})
-
-# Single, robust rule:
-# - If pdflatex exists (system TeX Live from apt), do NOT install TinyTeX
-# - If not found, install TinyTeX (useful for non-Ubuntu cases)
-if (nzchar(Sys.which("pdflatex"))) {
-  message("System LaTeX found (pdflatex). Skipping TinyTeX installation.")
-} else {
-  message("No system LaTeX found. Installing TinyTeX for this user...")
-  tinytex::install_tinytex(force = TRUE)
-}
-
+# ------------------ TinyTeX: not needed ------------------ #
+# GAnGA reports use Typst, which ships with Quarto, so no LaTeX is installed.
+message("Skipping TinyTeX: GAnGA reports use Typst (bundled with Quarto).")
 
 # ------------------ Done ------------------ #
 message("✅ All R and Bioconductor packages installed successfully.")

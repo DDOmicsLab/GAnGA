@@ -56,7 +56,8 @@ rule Trimmomatic:
             echo "ERROR: Could not find Trimmomatic jar in $CONDA_PREFIX/share" >> {log}
             exit 1
         fi
-        java {params.xmx} -jar $JAR PE \
+        JAVA_BIN="${{JAVA_HOME:-}}/bin/java"; [ -x "$JAVA_BIN" ] || JAVA_BIN=java
+        "$JAVA_BIN" {params.xmx} -jar $JAR PE \
             -threads {threads} -phred33 \
             {input.r1} {input.r2} \
             {output.fwd_paired} {output.fwd_unpaired} \

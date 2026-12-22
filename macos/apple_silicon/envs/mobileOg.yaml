@@ -1,0 +1,14 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/mobileOg.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: mobileOg.yaml
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- biopython
+- python=3.10
+- prodigal
+- diamond
+- unzip
+- pandas

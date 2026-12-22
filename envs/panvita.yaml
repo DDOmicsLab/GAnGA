@@ -15,3 +15,4 @@ dependencies:
   - shapely
   - pyproj
   - wget
+  - basemap   # panvita.py imports mpl_toolkits.basemap; without it, it pip-installs basemap (and numpy 2) into ~/.local

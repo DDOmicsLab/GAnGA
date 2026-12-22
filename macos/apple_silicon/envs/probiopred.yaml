@@ -1,0 +1,67 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/probiopred.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+# macOS: pyahocorasick 1.4.0 has no macOS x86_64 wheel; 2.3.1 is what RGI pins anyway
+name: probiopred_test
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.10
+- blast=2.15.0
+- diamond
+- entrez-direct
+- prodigal
+- perl
+- perl-xml-libxml
+- perl-json
+- libsvm
+- wget
+- git
+- sed   # macOS: GNU sed for 'sed -i' in the RGI rule; BSD sed needs a different syntax
+- pip
+- pip:
+  - archspec==0.2.2
+  - beautifulsoup4==4.12.3
+  - biopython==1.81
+  - cmake
+  - certifi==2024.2.2
+  - charset-normalizer==3.3.2
+  - click==8.1.7
+  - cloudpickle==3.0.0
+  - contourpy==1.2.0
+  - dask==2024.2.0
+  - exceptiongroup==1.2.0
+  - filetype==1.2.0
+  - fonttools==4.48.1
+  - fsspec==2024.2.0
+  - idna==3.6
+  - importlib-metadata==7.0.1
+  - iniconfig==2.0.0
+  - locket==1.0.0
+  - lxml==5.1.0
+  - matplotlib==3.8.2
+  - numpy
+  - packaging==23.2
+  - pandas==2.1.1
+  - partd==1.4.1
+  - pillow==10.2.0
+  - pluggy==1.4.0
+  - git+https://github.com/microDM/ProBioPred.git
+  - pyahocorasick==2.3.1
+  - pyfaidx==0.8.1.1
+  - pyparsing==3.1.1
+  - pyrodigal==3.3.0
+  - pysam==0.22.0
+  - pytest==8.0.0
+  - pytz==2024.1
+  - pyyaml==6.0.1
+  - requests==2.31.0
+  - scikit-learn==1.4.0
+  - scipy==1.12.0
+  - six==1.16.0
+  - soupsieve==2.5
+  - tomli==2.0.1
+  - toolz==0.12.1
+  - urllib3==2.2.0
+  - zipp==3.17.0

@@ -33,7 +33,10 @@ show_table <- function(d, id, caption, digits_percent = NULL, page = 10, max_pdf
               file.path(basename(TAB$dir), basename(f))) else caption
     return(typst_table(shown, cap, digits_percent = digits_percent))
   }
+  # Columns that hold <a href> links are left unescaped so the links work; every other column is escaped.
+  esc <- !vapply(d, function(x) is.character(x) && any(grepl("^<a href=", x)), logical(1))
   dt <- DT::datatable(d, caption = caption, rownames = FALSE, filter = "top",
+    escape = if (all(esc)) TRUE else which(esc),
     extensions = "Buttons", class = "compact stripe hover",
     options = list(pageLength = page, scrollX = TRUE, dom = "Bfrtip",
       buttons = list(list(extend = "csv", filename = id),

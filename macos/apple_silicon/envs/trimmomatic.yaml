@@ -1,0 +1,9 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/trimmomatic.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: trimmomatic
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- trimmomatic

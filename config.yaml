@@ -1,19 +1,19 @@
 # config.yaml
 
 #Directory where the output is expected
-outdir: "/home/harshada/GAnGA/test_results_191126"
-path_to_db_dir: "/home/harshada/GAnGA" #Mention path of the directory where you have stored databases 
-path_to_tools_dir: "/home/harshada/GAnGA" #Mention path of the directory where you have stored tools
+outdir: "/path/to/results"
+path_to_db_dir: "/path/to/GAnGA_resources" #Mention path of the directory where you have stored databases 
+path_to_tools_dir: "/path/to/GAnGA_resources" #Mention path of the directory where you have stored tools
 
 #list all the samples with their information (Mention the global paths of R1, R2 and reference_fasta)
 samples:
   A_baumannii:
-    R1: "/home/harshada/GAnGA/A_baumannii/short_reads/SRR32616573_1.fastq.gz"
-    R2: "/home/harshada/GAnGA/A_baumannii/short_reads/SRR32616573_2.fastq.gz"
-    L1: "/home/harshada/GAnGA/A_baumannii/long_reads/ERR17532149.fastq.gz"
+    R1: "/path/to/data/A_baumannii/short_reads/SRR32616573_1.fastq.gz"
+    R2: "/path/to/data/A_baumannii/short_reads/SRR32616573_2.fastq.gz"
+    L1: "/path/to/data/A_baumannii/long_reads/ERR17532149.fastq.gz"
     genus: "Acinetobacter"
     species: "baumannii"
-    reference_fasta: "/home/harshada/GAnGA/A_baumannii/ref/A_baumannii_ref.fasta"
+    reference_fasta: "/path/to/data/A_baumannii/ref/A_baumannii_ref.fasta"
 
 # Mention workflow type
 workflow: "short" #options: "short", "long", "hybrid"
@@ -73,14 +73,7 @@ presets:
   #crispr: true
 
 # Only needed when removing something that is in the preset
-disabled_modules:
-  - biosynthetic_gene_clusters
-  - prophages
-  - mobile_genetic_elements
-  - crispr
-  - visual_representation
-  - qc
-  - taxonomy
+disabled_modules: []   # list module names here to skip them, e.g. [crispr, prophages]
 
 #Set parameters or options for the whole run
 #these are the default parameters, only change if you know what you're doing
@@ -112,7 +105,7 @@ parameters:
     options: ""
     threads: auto
   checkm:
-    options: ""
+    options: "--force"   # --force lets CheckM2 write into an existing output folder on re-runs
     threads: auto
   quast: 
     options: ""
