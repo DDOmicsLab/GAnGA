@@ -349,6 +349,27 @@ Chapters of the genome report:
 9. Integrated genome view: an interactive track of all findings along each contig
 10. to 13. Cohort comparison, figure gallery, file manifest (a link to every result file), and methods with tool versions
 
+Pages from the PDF report of _H. pylori_ (Unicycler sample data, hybrid mode, run with the other three sample genomes). The whole report is in [docs/example_report/H_pylori_hybrid_report.pdf](docs/example_report/H_pylori_hybrid_report.pdf).
+
+<table>
+<tr>
+<td><img src="docs/example_report/page_01_overview.png" width="400" alt="Overview: genome identity card and NCBI quality verdict"></td>
+<td><img src="docs/example_report/page_02_resistome.png" width="400" alt="Resistome: resistance determinants by drug class and mechanism"></td>
+</tr>
+<tr>
+<td align="center">Overview: genome identity card and quality verdict</td>
+<td align="center">Resistome: resistance genes by drug class and mechanism</td>
+</tr>
+<tr>
+<td><img src="docs/example_report/page_03_genome_view.png" width="400" alt="Integrated genome view: contig atlas and features per contig"></td>
+<td><img src="docs/example_report/page_04_cohort.png" width="400" alt="Cohort comparison: assembly and completeness statistics of four genomes"></td>
+</tr>
+<tr>
+<td align="center">Integrated genome view: what each contig carries</td>
+<td align="center">Cohort comparison of the four genomes in the run</td>
+</tr>
+</table>
+
 Open `index.html` (or `{genome}_report.html`) in a web browser. The interactive genome view in chapter 9 needs a local web server, because browsers block its scripts on `file://` pages:
 ```bash
 cd /path/to/results && python3 -m http.server 8765
@@ -373,7 +394,7 @@ The PDF (`{genome}_report.pdf`) needs nothing extra.
 Known limits in v2.1:
 - The tool versions in the report captions show "(version not recorded)"; the methods chapter lists the environments instead.
 - The biosynthetic gene cluster figure tab is empty, without a message, when antiSMASH finds no cluster.
-- With one genome, the cohort report repeats the genome report.
+- The cohort report shows the first genome's chapters plus the cohort comparison. Every genome report already contains the same cohort comparison chapter, so for now read the genome reports and use the cohort report for the comparison only.
 
 ## List of tools used in GAnGA
 * [FastQC](https://github.com/s-andrews/FastQC)
