@@ -17,15 +17,21 @@ export PIP_PREFER_BINARY=1
 # Ignore packages in ~/.local (pip --user). PanViTa once put numpy 2 there and broke other tools.
 export PYTHONNOUSERSITE=1
 
-if ! command -v conda >/dev/null 2>&1; then
-  for _ganga_base in "$HOME/miniconda3" "$HOME/miniforge3" "$HOME/anaconda3" "$HOME/mambaforge" /opt/miniconda3 /opt/homebrew/Caskroom/miniforge/base; do
-    if [ -f "$_ganga_base/etc/profile.d/conda.sh" ]; then
-      . "$_ganga_base/etc/profile.d/conda.sh"
-      break
-    fi
-  done
-  unset _ganga_base
+# Load conda's shell functions. 'conda activate' needs them, and a script started with
+# 'bash' does not get them from ~/.zshrc even when the conda program is on the PATH.
+_ganga_base=""
+if [ -n "${CONDA_EXE:-}" ] && [ -x "$CONDA_EXE" ]; then
+  _ganga_base="$(dirname "$(dirname "$CONDA_EXE")")"
+elif command -v conda >/dev/null 2>&1; then
+  _ganga_base="$(conda info --base 2>/dev/null)"
 fi
+for _ganga_try in "$_ganga_base" "$HOME/miniconda3" "$HOME/miniforge3" "$HOME/anaconda3" "$HOME/mambaforge" /opt/miniconda3 /opt/homebrew/Caskroom/miniforge/base; do
+  if [ -n "$_ganga_try" ] && [ -f "$_ganga_try/etc/profile.d/conda.sh" ]; then
+    . "$_ganga_try/etc/profile.d/conda.sh"
+    break
+  fi
+done
+unset _ganga_base _ganga_try
 
 if ! command -v conda >/dev/null 2>&1; then
   echo "GAnGA: conda was not found. Install Miniconda first (see macos/apple_silicon/README.md)."
