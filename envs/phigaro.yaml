@@ -3,13 +3,13 @@ dependencies:
   - python<=3.12.1
   - pip
   - pyyaml
-  - numpy<2
-  - pandas
-  - biopython
-  - six
   - bioconda::prodigal
   - bioconda::hmmer
   - bioconda::fastani
   - bioconda::ezaai
   - pip:
+    - numpy<2
+    - pandas
+    - biopython
+    - six
     - phigaro
