@@ -6,3 +6,4 @@ parameters:
   path_to_tools_dir: "" #Mention path of the directory where you want to store tools which take up around 20 GB space
   mobileog_db_download_path: "" #Replace /path/to/mobileOGdb/beatrix-1-6_v1_all.zip with the actual path to the mobileOG file downloaded
   vfdb_download_path: "" #Optional. The VFDB server often refuses scripted downloads. If PanViTa setup fails, download http://www.mgc.ac.cn/VFs/Down/VFDB_setA_pro.fas.gz in a web browser and give its full path here
+  bacmet_download_dir: "" #Optional. The BacMet server refuses scripted downloads. Download http://bacmet.biomedicine.gu.se/download/BacMet2_EXP_database.fasta and http://bacmet.biomedicine.gu.se/download/BacMet2_EXP.753.mapping.txt in a web browser, put both in one folder and give its full path here

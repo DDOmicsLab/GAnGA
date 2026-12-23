@@ -43,6 +43,8 @@ Fixes in the setup (all systems):
 - POCP setup used the database folder instead of the tools folder and pointed to the wrong conda folder.
 - CheckM2 setup stopped at a bare `sha256sum` line when the database was missing, and CheckM2's own downloader gives Zenodo only 15 seconds. Setup now falls back to `curl` with resume and checksum checks, and moves an incomplete download aside.
 - The VFDB server often refuses scripted downloads. You can now download the file in a browser and give its path as `vfdb_download_path`. The current VFDB file also contains one non-UTF-8 byte that crashed PanViTa; setup converts it.
+- The BacMet server refuses scripted downloads (HTTP 403). PanViTa setup used to finish without BacMet, and PanViTa then tried the download again at the start of every run. Setup now stops with a message; download the two BacMet files in a browser, put them in one folder and give its path as `bacmet_download_dir`.
+- Three tool environments worked only because of packages in `~/.local`, so they broke with `PYTHONNOUSERSITE=1` or on a clean account: RGI (`envs/probiopred.yaml`) lacked `python-dateutil`, `tzdata` and `seaborn`; Phigaro (`envs/phigaro.yaml`) lacked `pyyaml`, `numpy<2`, `pandas`, `biopython` and `six`; antiSMASH (`envs/antismash.yaml`) lacked `moods`. They are now listed.
 - PanViTa installs `basemap` with `pip install --user` when it is missing, which put numpy 2 into `~/.local` and broke other Python 3.10 tools. `basemap` is now in `envs/panvita.yaml`.
 - The LaTeX (TinyTeX and texlive) installation is gone. Reports use Typst, which comes with Quarto in the report environment.
 - `envs_snakefile` now also builds the report environment, so the first run does not stop to build it.
@@ -167,6 +169,7 @@ parameters:
   path_to_tools_dir: "/path/to/GAnGA_resources"   # tools, about 18 GB
   mobileog_db_download_path: "/path/to/beatrix-1-6_v1_all.zip"
   vfdb_download_path: ""                          # optional: path to VFDB_setA_pro.fas.gz from a browser
+  bacmet_download_dir: ""                         # optional: folder with the two BacMet files from a browser
 ```
 Then:
 ```bash
@@ -391,6 +394,7 @@ The PDF (`{genome}_report.pdf`) needs nothing extra.
 | A download stops (Bakta, CheckM2, antiSMASH, CARD) | Run the same setup command again; it resumes. |
 | VFDB download refused (HTTP 403 or an HTML page) | Download VFDB_setA_pro.fas.gz in a browser, set `vfdb_download_path`, run the database step again. |
 | The mobileOG-db website is down (HTTP 503) | Get `beatrix-1-6_v1_all.zip` from a colleague's earlier download; the file is the same. |
+| BacMet download refused (HTTP 403) | Download `BacMet2_EXP_database.fasta` and `BacMet2_EXP.753.mapping.txt` from http://bacmet.biomedicine.gu.se/download/ in a browser, put both in one folder, set `bacmet_download_dir`, run the database step again. |
 | CARD or BacMet servers return errors (HTTP 500) | These servers have outages; try again later. |
 | Conda takes more than 30 min to solve an environment | `conda config --set solver libmamba` |
 | conda reports a broken repodata or JSON file | `conda clean --index-cache -y`, then repeat the command. |

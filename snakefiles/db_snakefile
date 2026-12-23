@@ -239,6 +239,7 @@ rule Panvita_setup:
         tools_dir=lambda wildcards:config["parameters"]["path_to_db_dir"],
         panvita_dir=os.path.join(db_dir, "ganga_databases", "panvita"),
         vfdb_gz=lambda wildcards: config["parameters"].get("vfdb_download_path", "") or "",
+        bacmet_dir=lambda wildcards: config["parameters"].get("bacmet_download_dir", "") or "",
         sha256_panvitapy="046768a7f0bfc4053b0fd30cb06c9d20cc84d1c0f4fa83fcabc924ce2a86c5c6"
     conda:
         "envs/panvita.yaml"
@@ -326,6 +327,23 @@ rule Panvita_setup:
                 iconv -f CP1252 -t UTF-8 DB/vfdb_core.fasta.latin1 > DB/vfdb_core.fasta
             fi
             [ -f DB/vfdb_core.fasta ] && [ ! -f DB/vfdb_core.dmnd ] && "$DMD" makedb --in DB/vfdb_core.fasta -d DB/vfdb_core --quiet
+            # The BacMet server refuses scripted downloads (HTTP 403). panvita.py needs both BacMet files, or it
+            # tries the download again at the start of every run. Copies downloaded in a web browser can be
+            # put in one folder and given as bacmet_download_dir in setup_config.yaml.
+            BACMET_DIR="{params.bacmet_dir}"
+            BACMET_URL=http://bacmet.biomedicine.gu.se/download
+            for pair in "BacMet2_EXP_database.fasta:bacmet_2.fasta" "BacMet2_EXP.753.mapping.txt:bacmet_2.txt"; do
+                src="${{pair%%:*}}"; dst="DB/${{pair##*:}}"
+                [ -s "$dst" ] && continue
+                if [ -n "$BACMET_DIR" ] && [ -s "$BACMET_DIR/$src" ]; then
+                    echo "Using the BacMet file $BACMET_DIR/$src"
+                    cp "$BACMET_DIR/$src" "$dst"
+                elif curl -fsL --retry 3 -o "$dst.part" "$BACMET_URL/$src"; then
+                    mv "$dst.part" "$dst"
+                else
+                    rm -f "$dst.part"
+                fi
+            done
             [ -f DB/bacmet_2.fasta ] && [ ! -f DB/bacmet_2.dmnd ] && "$DMD" makedb --in DB/bacmet_2.fasta -d DB/bacmet_2 --quiet
             # A failed VFDB download stops panvita.py before CARD; fetch CARD the way PanViTa does.
             if [ ! -f DB/card_protein_homolog_model.fasta ]; then
@@ -344,8 +362,14 @@ rule Panvita_setup:
         fi
 
         if [ -f "panvita.py" ] && [ -d "DB" ] && [ -d "Dependences" ]; then
-            if [ -f "DB/vfdb_core.dmnd" ]; then
-                echo "✅ PanViTa installation complete. VFDB present."
+            if [ ! -f "DB/bacmet_2.dmnd" ] || [ ! -s "DB/bacmet_2.txt" ]; then
+                echo "❌ BacMet files missing in DB (the BacMet server refuses scripted downloads)."
+                echo "ℹ️  Download $BACMET_URL/BacMet2_EXP_database.fasta and $BACMET_URL/BacMet2_EXP.753.mapping.txt"
+                echo "   in a web browser, put both in one folder, set that folder as bacmet_download_dir in"
+                echo "   setup_config.yaml and run this step again."
+                exit 1
+            elif [ -f "DB/vfdb_core.dmnd" ]; then
+                echo "✅ PanViTa installation complete. VFDB and BacMet present."
             else
                 echo "❌ VFDB_setA_pro.fas.gz missing in DB."
                 echo "⚠️  NOTE: The official VFDB server (http://www.mgc.ac.cn) is UNREACHABLE at the moment!"

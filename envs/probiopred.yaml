@@ -129,15 +129,18 @@ dependencies:
       - pyrodigal==3.3.0
       - pysam==0.22.0
       - pytest==8.0.0
+      - python-dateutil==2.8.2
       - pytz==2024.1
       - pyyaml==6.0.1
       - requests==2.31.0
       - scikit-learn==1.4.0
       - scipy==1.12.0
+      - seaborn==0.13.2
       - six==1.16.0
       - soupsieve==2.5
       - tomli==2.0.1
       - toolz==0.12.1
+      - tzdata==2024.1
       - urllib3==2.2.0
       - zipp==3.17.0
 prefix: /home/dattatray/miniconda3/envs/probiopred_test
