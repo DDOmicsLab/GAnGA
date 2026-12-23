@@ -220,6 +220,11 @@ bash ~/miniconda3/miniconda.sh -b -u -p ~/miniconda3
 ```
 Channels and solver settings are not needed here. The script sets them for itself.
 
+GAnGA was tested on the Mac with conda 25.7.0. Conda 26.1 failed to install the antiSMASH environment there (the antiSMASH post-link script stopped at a compiler check). If `conda --version` shows 26 or later and the `envs` step fails on antiSMASH, go back to 25.7.0:
+```bash
+conda install -n base -c conda-forge conda=25.7.0
+```
+
 **Two files you download by hand** into `~/Downloads`:
 - mobileOG-db (required): on the [mobileOG-db download page](https://mobileogdb.flsi.cloud.vt.edu/entries/database_download), open the `Beatrix 1.6 v1 Current Version` tab and click `Download All Data` (`beatrix-1-6_v1_all.zip`).
 - VFDB (recommended on a Mac): open http://www.mgc.ac.cn/VFs/Down/VFDB_setA_pro.fas.gz in a web browser.
@@ -390,6 +395,8 @@ The PDF (`{genome}_report.pdf`) needs nothing extra.
 | Behind an institutional proxy | Set `http_proxy` and `https_proxy` in `~/.bashrc` (also read by non-interactive shells) and point conda to the institution's CA certificate (`conda config --set ssl_verify /path/to/ca.pem`). |
 | `numpy` errors, or CheckM2 or antiSMASH fail on import | Packages in `~/.local` are leaking in: `export PYTHONNOUSERSITE=1`. |
 | CheckM2 says the output folder must be empty | Keep `--force` in `checkm: options` in `config.yaml`. |
+| Mac: "xcrun: error: unable to load libxcrun ... need 'x86_64'" | Harmless; nothing in a run compiles code. `ganga_macos.sh` sets `SDKROOT` to stop it. |
+| Mac: antiSMASH environment fails with "This cross-compiler package contains no program" | Seen with conda 26.1. Use conda 25.7.0 (see Apple Silicon prerequisites). |
 
 Known limits in v2.1:
 - The tool versions in the report captions show "(version not recorded)"; the methods chapter lists the environments instead.

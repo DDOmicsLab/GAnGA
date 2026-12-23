@@ -17,6 +17,13 @@ export PIP_PREFER_BINARY=1
 # Ignore packages in ~/.local (pip --user). PanViTa once put numpy 2 there and broke other tools.
 export PYTHONNOUSERSITE=1
 
+# The compiler packages in the 'ganga' environment ask Apple's xcrun for the SDK path when
+# SDKROOT is empty. xcrun is arm64-only, so inside Rosetta processes it prints a long
+# "unable to load libxcrun" error. Set SDKROOT once, using the native xcrun.
+if [ -z "${SDKROOT:-}" ] && [ -x /usr/bin/xcrun ]; then
+  SDKROOT="$(/usr/bin/arch -arm64 /usr/bin/xcrun --show-sdk-path 2>/dev/null)" && export SDKROOT
+fi
+
 # Load conda's shell functions. 'conda activate' needs them, and a script started with
 # 'bash' does not get them from ~/.zshrc even when the conda program is on the PATH.
 _ganga_base=""
