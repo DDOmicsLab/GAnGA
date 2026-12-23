@@ -35,4 +35,4 @@ All tools are Intel (osx-64) conda builds that Rosetta 2 runs. Native Apple Sili
 
 ## Tested on
 
-Apple M4 iMac (10 cores, 32 GB RAM), macOS 27.3, Miniconda 25.7 (arm64). Short, long and hybrid runs of the Unicycler sample data finished without errors, each in about 5 minutes per genome.
+Apple M4 iMac (10 cores, 32 GB RAM), macOS 27.3, Miniconda 25.7 (arm64). Short, long and hybrid runs of the Unicycler sample data (synthetic _Shigella_, _H. pylori_, _N. gonorrhoeae_, _S. pyogenes_) finished without errors. Three genomes together took 77 to 99 minutes per mode.

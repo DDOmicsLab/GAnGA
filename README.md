@@ -291,11 +291,14 @@ The `resources` block of `config.yaml` changes this. Raise `reserve_threads` or 
 
 ### Benchmarks
 
-Wall-clock time for one genome per run, all modules on:
+Wall-clock time with all modules on, measured on an Apple M4 iMac (10 cores, 32 GB; GAnGA used 8 threads and 30 GB):
 
-| Computer | Data | Short | Long | Hybrid |
-|---|---|---|---|---|
-| Apple M4 iMac, 10 cores, 32 GB (8 threads and 30 GB used) | Unicycler synthetic _Shigella_ | 5 min | 5 min | 5 min |
+| Data | Short | Long | Hybrid |
+|---|---|---|---|
+| 1 genome: Unicycler synthetic _Shigella_ | 5 min | 5 min | 5 min |
+| 3 genomes together: Unicycler _H. pylori_, _N. gonorrhoeae_, _S. pyogenes_ | 99 min | 78 min | 77 min |
+
+In the 3-genome runs the jobs added up to 90 to 120 minutes of run time, about 30 to 40 minutes per genome. Unicycler (short reads), antiSMASH, Bakta and the report rendering took the most time.
 
 To measure a run on your own computer, start it through `scripts/monitor_resources.py`. It writes the wall time, the peak memory and the CPU use of every program:
 ```bash
