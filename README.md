@@ -56,7 +56,7 @@ GAnGA sets the threads and memory of every tool to fit the computer at the start
 | | Minimum | Recommended |
 |---|---|---|
 | CPU | 4 cores | 8 cores or more |
-| Memory | 16 GB | 32 GB |
+| Memory | 16 GB (a capped test run peaked at 8.6 GB) | 32 GB |
 | Free disk | 150 GB | 200 GB or more |
 | Internet | needed for setup only | a fast, stable connection (the databases are about 85 GB) |
 
@@ -304,6 +304,8 @@ Wall-clock time with all modules on, measured on an Apple M4 iMac (10 cores, 32 
 | 3 genomes together: Unicycler _H. pylori_, _N. gonorrhoeae_, _S. pyogenes_ | 99 min | 78 min | 77 min |
 
 In the 3-genome runs the jobs added up to 90 to 120 minutes of run time, about 30 to 40 minutes per genome. Unicycler (short reads), antiSMASH, Bakta and the report rendering took the most time.
+
+To check the minimum requirements, the same computer ran hybrid mode on all four sample genomes with GAnGA capped at 4 threads and 14 GB (`max_threads: 4`, `max_memory_gb: 14`). The run took about 100 minutes. All GAnGA processes together never used more than 8.6 GB of memory; the largest single programs were Flye (8.5 GB) and DIAMOND (8.4 GB, inside Bakta and CheckM2). Larger genomes than these (1.7 to 4.8 Mb) need more memory for assembly.
 
 To measure a run on your own computer, start it through `scripts/monitor_resources.py`. It writes the wall time, the peak memory and the CPU use of every program:
 ```bash
