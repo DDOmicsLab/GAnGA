@@ -1,0 +1,9 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/fastani.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: fastANI
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- fastani==1.32

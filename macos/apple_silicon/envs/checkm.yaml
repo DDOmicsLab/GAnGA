@@ -1,0 +1,15 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/checkm.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: checkm
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.9
+- hmmer=3.3.2
+- pplacer
+- prodigal=2.6.3
+- pip
+- pip:
+  - checkm-genome==1.2.2

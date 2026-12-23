@@ -1,0 +1,39 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/report.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: ganga_report
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- r-base>=4.3
+- quarto>=1.8
+- r-knitr
+- r-rmarkdown
+- r-dplyr
+- r-tidyr
+- r-readr
+- r-stringr
+- r-tibble
+- r-purrr
+- r-jsonlite
+- r-yaml
+- r-ggplot2
+- r-scales
+- r-patchwork
+- r-ggrepel
+- r-ggdendro
+- r-svglite
+- r-ragg
+- r-systemfonts
+- r-textshaping
+- fonts-conda-ecosystem
+- r-plotly
+- r-dt
+- r-crosstalk
+- r-htmltools
+- r-htmlwidgets
+- r-fastqcr
+- seqkit
+- python>=3.9
+- pyyaml

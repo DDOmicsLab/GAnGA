@@ -1,0 +1,19 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/phigaro.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+# macOS: phigaro from bioconda (noarch) so pip does not compile biopython (Apple CLT has no x86_64 compiler under Rosetta)
+name: phigaro_env
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- coreutils  # macOS: GNU sha256sum; the built-in BSD sha256sum rejects --status, which made GAnGA re-download the Bakta DB
+- wget  # phigaro-setup downloads the pVOG profiles
+- python<=3.12.1
+- pip
+- prodigal
+- hmmer
+- fastani
+- ezaai
+- phigaro
+- pandas<2           # phigaro 2.4.0 (2020) predates pandas 2

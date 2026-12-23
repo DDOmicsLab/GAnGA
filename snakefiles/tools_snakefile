@@ -27,24 +27,27 @@ rule RGI_setup:
         mkdir -p {params.tools_dir}/ganga_tools/
 	    cd {params.tools_dir}/ganga_tools/
 	
-    # Check for rgi_autoload_* directories
-    if ls -d rgi/rgi_autoload_* >/dev/null 2>&1; then
-	    echo "✅ rgi_autoload_* directories already exist. Skipping RGI setup."
-	else
-
-        if [ ! -d "rgi" ]; then
-            git clone https://github.com/arpcard/rgi.git
-	    else
-            echo "✅ RGI repository already exists. Skipping clone."
-
-        fi
-        
-        cd rgi
-        pip3 install .
-        rgi auto_load
-        cd {params.tools_dir}/ganga_tools/
+    if [ ! -d "rgi" ]; then
+        git clone https://github.com/arpcard/rgi.git
+    else
+        echo "✅ RGI repository already exists. Skipping clone."
     fi
-     
+
+    # The rgi program is installed into this conda environment, not into the tools folder.
+    # A new or rebuilt environment (new clone, changed env file) needs it again even when
+    # the RGI data in the tools folder is already there.
+    if command -v rgi >/dev/null 2>&1; then
+        echo "✅ rgi is installed in this environment."
+    else
+        (cd rgi && pip3 install .)
+    fi
+
+    if ls -d rgi/rgi_autoload_* >/dev/null 2>&1; then
+        echo "✅ rgi_autoload_* directories already exist. Skipping rgi auto_load."
+    else
+        (cd rgi && rgi auto_load)
+    fi
+
     # Check for rgi_autoload_* directories
 	    cd {params.tools_dir}/ganga_tools/rgi
         if ! ls -d rgi_autoload_* >/dev/null 2>&1; then
@@ -104,7 +107,7 @@ rule mobileOG_db_install:
         cd=current_directory,
         mobileog_db_download_path=lambda wildcards:config["parameters"]["mobileog_db_download_path"],
         mobileOg=os.path.join(tools_dir, "ganga_tools/mobileOg"),
-	    shellscript=os.path.join(tools_dir, "ganga_tools/mobileOg/mobileOG-db-main/mobileOG-pl/mobileOGs-pl-kyanite.sh"),
+        shellscript=os.path.join(tools_dir, "ganga_tools/mobileOg/mobileOG-db-main/mobileOG-pl/mobileOGs-pl-kyanite.sh"),
         tools_dir=lambda wildcards:config["parameters"]["path_to_tools_dir"],
         sha256_main="617a71da0dd3bf225c163b7a4d7f7099d107fa57d79a0979013e63044957e32f",
         sha256_csv="ee392e6c809e82b55faad09df0d5966fdb6d55540586f5367c3d970b77fa6b3f",
@@ -269,7 +272,7 @@ rule POCP_setup:
     output:
         os.path.join(current_directory, "flags/pocp.done")
     params:
-        tools_dir=lambda wildcards:config["parameters"]["path_to_db_dir"],
+        tools_dir=lambda wildcards:config["parameters"]["path_to_tools_dir"],
         cd=current_directory
     conda:
         "envs/pocp.yaml"  
@@ -289,10 +292,11 @@ rule POCP_setup:
 
         cd {params.tools_dir}/ganga_tools/pocp
 
-        # Paths to POCP internal environments
-        DIAMOND_ENV="{params.tools_dir}/ganga_tools/conda/diamond-b7840aeee969495cd336a21577d30291"
-        PROKKA_ENV="{params.tools_dir}/ganga_tools/conda/prokka-a654128b10c43c5acab22d7baf8242c2"
-        RUBY_ENV="{params.tools_dir}/ganga_tools/conda/ruby-442ce96d6cd2c037f4c043f297d5b7c5"
+        # POCP's own conda environments. Nextflow keeps them in conda/ inside the pocp folder
+        # (condaCacheDir = 'conda' in POCP's nextflow.config), which is where the main POCP rule runs.
+        DIAMOND_ENV="{params.tools_dir}/ganga_tools/pocp/conda/diamond-b7840aeee969495cd336a21577d30291"
+        PROKKA_ENV="{params.tools_dir}/ganga_tools/pocp/conda/prokka-a654128b10c43c5acab22d7baf8242c2"
+        RUBY_ENV="{params.tools_dir}/ganga_tools/pocp/conda/ruby-442ce96d6cd2c037f4c043f297d5b7c5"
 
         if [ ! -d "$DIAMOND_ENV" ] || [ ! -d "$PROKKA_ENV" ] || [ ! -d "$RUBY_ENV" ]; then
             echo "🔹 Setting up POCP..."

@@ -1,0 +1,10 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/unicycler.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: unicycler
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python=3.8.20
+- unicycler=0.5.1

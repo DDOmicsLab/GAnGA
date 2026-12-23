@@ -1,0 +1,23 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/panvita.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: panvita
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- coreutils  # macOS: GNU sha256sum; the built-in BSD sha256sum rejects --status, which made GAnGA re-download the Bakta DB
+- git  # macOS: Apple's /usr/bin/git fails when started from x86_64 (Rosetta) processes
+- python=3.10
+- numpy=1.26.*
+- scipy=1.10.*
+- pandas=2.2.*
+- matplotlib=3.8.*
+- seaborn=0.13.*
+- cartopy=0.22.*
+- shapely
+- pyproj
+- wget
+- basemap   # panvita.py imports mpl_toolkits.basemap; otherwise it runs 'pip install basemap --user', which cannot build here
+- diamond   # macOS: PanViTa's own Dependences/diamond is a Linux binary
+- sed       # GNU sed for the rule's 'sed -i'

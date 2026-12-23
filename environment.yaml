@@ -76,7 +76,6 @@ dependencies:
   - psutil
   - click
   - pyyaml
-  - psutil
 
   # ---------- R ----------
   - r-base=4.3

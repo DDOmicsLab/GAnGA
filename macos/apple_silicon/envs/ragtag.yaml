@@ -1,0 +1,9 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/ragtag.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: ragtag
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- ragtag=2.1.0

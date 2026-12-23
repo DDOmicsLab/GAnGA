@@ -1,0 +1,9 @@
+# macOS (Apple Silicon via Rosetta 2, subdir osx-64) version of envs/chopper.yaml
+# Linux system libraries removed; conda resolves them for macOS.
+name: chopper
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- chopper=0.9.0

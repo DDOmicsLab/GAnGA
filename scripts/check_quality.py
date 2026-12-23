@@ -14,7 +14,7 @@ from datetime import datetime
 
 def parse_args():
     p = argparse.ArgumentParser(description="Assembly quality checkpoint validator")
-    p.add_argument("--tool",        required=True, choices=["quast", "checkm", "fastani"])
+    p.add_argument("--tool",        required=True, choices=["quast", "checkm", "fastani", "pocp", "ezaai"])
     p.add_argument("--input",       required=True, help="Path to tool output file")
     p.add_argument("--sample",      required=True)
     p.add_argument("--stage",       required=True, help="e.g. post_assembly, post_polish")

@@ -5,7 +5,7 @@ tools_dir = os.path.join(current_directory,"tools")
 rule all:
     input: 
                 expand("flags/{name}.done",
-                    name=["chopper_env", "ezaai_env", "fastani_env", "flye_env", "genovi_env", "racon_env", "ragtag_env", "trimmomatic_env", "unicycler_env", "mlst_env", "checkm_env", "bakta_env", "rgi_env", "phigaro_env", "mobileogdb_env", "crispr_env", "panvita_env", "antismash_env", "pocp_env"]),
+                    name=["chopper_env", "ezaai_env", "fastani_env", "flye_env", "genovi_env", "racon_env", "ragtag_env", "trimmomatic_env", "unicycler_env", "mlst_env", "checkm_env", "bakta_env", "rgi_env", "phigaro_env", "mobileogdb_env", "crispr_env", "panvita_env", "antismash_env", "pocp_env", "report_env"]),
 
 rule chopper_env:
     output: "flags/chopper_env.done"
@@ -100,4 +100,9 @@ rule checkm_env:
 rule bakta_env:
     output: touch("flags/bakta_env.done")
     conda:  "envs/bakta.yaml"
+    shell:  "touch {output}"
+
+rule report_env:
+    output: touch("flags/report_env.done")
+    conda:  "envs/report.yaml"
     shell:  "touch {output}"
