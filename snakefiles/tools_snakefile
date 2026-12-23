@@ -27,24 +27,27 @@ rule RGI_setup:
         mkdir -p {params.tools_dir}/ganga_tools/
 	    cd {params.tools_dir}/ganga_tools/
 	
-    # Check for rgi_autoload_* directories
-    if ls -d rgi/rgi_autoload_* >/dev/null 2>&1; then
-	    echo "✅ rgi_autoload_* directories already exist. Skipping RGI setup."
-	else
-
-        if [ ! -d "rgi" ]; then
-            git clone https://github.com/arpcard/rgi.git
-	    else
-            echo "✅ RGI repository already exists. Skipping clone."
-
-        fi
-        
-        cd rgi
-        pip3 install .
-        rgi auto_load
-        cd {params.tools_dir}/ganga_tools/
+    if [ ! -d "rgi" ]; then
+        git clone https://github.com/arpcard/rgi.git
+    else
+        echo "✅ RGI repository already exists. Skipping clone."
     fi
-     
+
+    # The rgi program is installed into this conda environment, not into the tools folder.
+    # A new or rebuilt environment (new clone, changed env file) needs it again even when
+    # the RGI data in the tools folder is already there.
+    if command -v rgi >/dev/null 2>&1; then
+        echo "✅ rgi is installed in this environment."
+    else
+        (cd rgi && pip3 install .)
+    fi
+
+    if ls -d rgi/rgi_autoload_* >/dev/null 2>&1; then
+        echo "✅ rgi_autoload_* directories already exist. Skipping rgi auto_load."
+    else
+        (cd rgi && rgi auto_load)
+    fi
+
     # Check for rgi_autoload_* directories
 	    cd {params.tools_dir}/ganga_tools/rgi
         if ! ls -d rgi_autoload_* >/dev/null 2>&1; then
