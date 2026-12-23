@@ -5,4 +5,5 @@ channels:
   - bioconda
 dependencies:
   - antismash
+  - moods
   - openmpi
